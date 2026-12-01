@@ -11,7 +11,7 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 /**
  * Permite declarar {@code UsuarioSesion sesion} como parámetro de un endpoint:
- * lee "Authorization: Bearer <token>" y responde 401 si falta o no es válido.
+ * lee "Authorization: Bearer {@code <token>}" y responde 401 si falta o no es válido.
  */
 @Component
 public class SesionArgumentResolver implements HandlerMethodArgumentResolver {

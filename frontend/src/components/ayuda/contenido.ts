@@ -103,7 +103,6 @@ const PACIENTE: ContenidoAyuda = {
       titulo: "Crear tu cuenta de paciente",
       pasos: [
         "En la pantalla de inicio de sesión pulsa «Regístrate».",
-        "Elige el tipo de cuenta «Paciente».",
         "Completa tus nombres, apellidos, DNI y correo electrónico.",
         "Crea un PIN numérico de 6 dígitos y repítelo para confirmarlo.",
         "Acepta los Términos y Condiciones y la política de protección de datos (Ley N.° 29733) y pulsa «Crear cuenta».",
@@ -221,15 +220,6 @@ const DOCTOR: ContenidoAyuda = {
     },
   ],
   guias: [
-    {
-      titulo: "Crear tu cuenta de doctor",
-      pasos: [
-        "En la pantalla de inicio de sesión pulsa «Regístrate».",
-        "Elige el tipo de cuenta «Doctor».",
-        "Completa tus datos, tu especialidad y tu número de CMP (5 o 6 dígitos).",
-        "Crea tu PIN de 6 dígitos y acepta los términos para terminar.",
-      ],
-    },
     {
       titulo: "Revisar la agenda por rango de fechas",
       pasos: [

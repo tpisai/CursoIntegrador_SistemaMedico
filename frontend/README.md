@@ -264,12 +264,13 @@ Base `/api`. JSON en camelCase, fechas `"YYYY-MM-DD"` y horas `"HH:mm"`. Las rut
 | Método  | Ruta                                                                | Descripción                                             |
 | ------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
 | `POST`  | `/auth/login`                                                       | `{ dni, pin }` → `{ token, usuario }`. 423 si la cuenta está bloqueada (3 intentos) |
-| `POST`  | `/auth/registro`                                                    | `{ tipoCuenta: PACIENTE\|DOCTOR, nombres, apellidos, dni, correo, pin, terminosAceptados, idEspecialidad?, cmp? }` |
+| `POST`  | `/auth/registro`                                                    | `{ tipoCuenta: PACIENTE, nombres, apellidos, dni, correo, pin, terminosAceptados }` |
 | `POST`  | `/auth/recuperar-pin`                                               | `{ correo }` → 204. Envía el código si el correo existe |
 | `POST`  | `/auth/restablecer-pin`                                             | `{ correo, codigo, pinNuevo }` → 204. 400 si el código no es válido o venció |
 | `GET`   | `/especialidades`                                                   | Especialidades activas                                  |
 | `GET`   | `/doctores?especialidad={id}`                                       | Doctores de la especialidad                             |
 | `GET`   | `/doctores/{id}/consultorios`                                       | Consultorios del doctor                                 |
+| `POST`  | `/admin/doctores`                                                   | Solo administrador: crea una cuenta de doctor con nombres, apellidos, DNI, correo, PIN, especialidad y CMP |
 | `GET`   | `/horarios/disponibilidad?doctor={id}&consultorio={id}&mes=YYYY-MM` | Días con cupos libres                                   |
 | `GET`   | `/horarios?doctor={id}&consultorio={id}&fecha=YYYY-MM-DD`           | Turnos del día con su estado                            |
 | `POST`  | `/citas`                                                            | `{ idHorario }` → cita con ticket. 409 si otro paciente ganó el cupo |

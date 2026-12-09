@@ -25,19 +25,24 @@ export interface LoginRequest {
   pin: string
 }
 
-export type TipoCuenta = "PACIENTE" | "DOCTOR"
-
 export interface RegistroRequest {
-  tipoCuenta: TipoCuenta
+  tipoCuenta: "PACIENTE"
   nombres: string
   apellidos: string
   dni: string
   correo: string
   pin: string
   terminosAceptados: boolean
-  // Solo para cuentas de doctor.
-  idEspecialidad?: number
-  cmp?: string
+}
+
+export interface CrearDoctorRequest {
+  nombres: string
+  apellidos: string
+  dni: string
+  correo: string
+  pin: string
+  idEspecialidad: number
+  cmp: string
 }
 
 export interface RecuperarPinRequest {

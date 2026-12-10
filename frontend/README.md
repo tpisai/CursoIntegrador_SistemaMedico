@@ -33,8 +33,11 @@ El script ejecuta en orden `sql/citas_salud.sql` (tablas del equipo), `sql/02_co
 `-Actualizar` ejecuta las actualizaciones idempotentes sin borrar datos.
 
 Los scripts numerados desde el 06 se detectan solos: basta con dejar el archivo en `sql/`. Hoy son
-`sql/07_receta_medicamentos.sql` (medicamentos de la receta) y `sql/08_consulta_medica.sql` (tipo de
-especialidad, antecedentes del paciente, resultados de exámenes y servicio de Laboratorio). **Cada vez que
+`sql/07_receta_medicamentos.sql` (medicamentos de la receta), `sql/08_consulta_medica.sql` (tipo de
+especialidad, antecedentes del paciente, resultados de exámenes y servicio de Laboratorio),
+`sql/09_cambio_fecha_paciente.sql` (cambio de fecha que decide el paciente), `sql/10_anuncios.sql` (carrusel
+de eventos), `sql/11_datos_masivos.sql` (más de 75 registros por tabla) y `sql/12_triaje.sql` (rol y cuenta de
+triaje, y la columna de medidas mantenidas). **Cada vez que
 bajes cambios, ejecuta el instalador con `-Actualizar`**: si falta una tabla, el backend no arranca. El
 instalador usa el PostgreSQL que encuentre en la PC (17, 18...).
 
@@ -68,11 +71,12 @@ falta configurar CORS. Si el backend corre en otra dirección, define `BACKEND_U
 | Paciente       | `12345678` | `123456` | Ana Quispe Rojas                          |
 | Doctor         | `87654321` | `654321` | Rodrigo Mendoza (Medicina General)        |
 | Laboratorio    | `87654343` | `654321` | Valeria Campos (reporta exámenes)         |
+| Triaje         | `44556688` | `445566` | Yesenia Ccori Palomino (tickets y signos vitales) |
 | Administración | `44556677` | `445566` | Andrea Meza Cárdenas (Jefe de admisión)   |
 
 Los otros doctores (`87654322` a `87654326`) usan el PIN `654321`, y los otros pacientes el `123456`.
 Desde el login también se pueden crear cuentas nuevas de paciente o de doctor. Las cuentas de
-administración solo se crean en la base de datos.
+administración y de triaje solo se crean en la base de datos.
 
 Los profesionales del cartel "Programación del día" del CMI Miguel Grau están en
 `sql/05_profesionales_cmi.sql`, con DNI del `87654327` al `87654342` y PIN `654321`. Sus nombres vienen del
@@ -90,9 +94,10 @@ consultorio, así que no aparece en la reserva en línea.
 | `/paciente/historial`    | Historial de atención, documentos y referencias de derivación | RF-09, RF-11, RF-16 |
 | `/paciente/comunicacion` | 05 · Comunicación y Campañas: inscripción y comprobante | RF-19 a RF-21     |
 | `/doctor/agenda`         | Agenda del doctor: hoy, 7 días o un rango de fechas  | RF-14                |
-| `/doctor/consulta/[idCita]` | Consulta: ficha o reporte de exámenes e historia clínica del paciente | RF-10, RF-11 |
+| `/doctor/consulta/[idCita]` | Consulta: signos vitales del triaje, ficha o reporte de exámenes e historia clínica del paciente | RF-10, RF-11 |
 | `/doctor/solicitudes`    | Pedir cambio de fecha o derivación y seguir la respuesta | RF-15, RF-16     |
-| `/admin`                 | 04 · Panel de Administración: indicadores, validación de tickets, solicitudes pendientes, horarios | RF-12, RF-13, RF-17, RF-18 |
+| `/triaje`                | Triaje: validación del ticket, pacientes del día y signos vitales | RF-12 |
+| `/admin`                 | 04 · Panel de Administración: indicadores, solicitudes pendientes, horarios | RF-13, RF-17, RF-18 |
 | `/admin/solicitudes`     | Historial de solicitudes del personal médico: filtros por estado y tipo, búsqueda y respuesta | RF-17, RF-18 |
 | `/admin/comunicacion`    | 05 · Comunicación y Campañas (lado administración)   | RF-19, RF-20         |
 | `/admin/reportes`        | Reportes de control con menú lateral; abre el primero (`/admin/reportes/citas`) | EDT 4.8 |
@@ -107,22 +112,33 @@ por línea e indica el motivo clínico. Se guarda la orden y se genera un PDF Ja
 los exámenes, el motivo, el médico solicitante y la fecha. El doctor puede descargarla al cerrar la
 atención y el paciente desde `/paciente/historial`.
 
-### Recepción: validación de tickets (RF-12)
+### Triaje: llegada del paciente y signos vitales (RF-12)
 
-En `/admin` → **Validar ticket de atención**, recepción escribe el número que presenta el paciente
-(`A-0154`, `a-154` o solo `154`) y ve a quién corresponde y si puede pasar:
+La cuenta de triaje entra a `/triaje`. Cuando el paciente llega, en **Validar ticket** se escribe el número
+que presenta (`A-0154`, `a-154` o solo `154`) y se ve a quién corresponde y si puede pasar:
 
 | Resultado     | Cuándo                                              |
 | ------------- | --------------------------------------------------- |
 | `VALIDO`      | Cita activa de hoy aún sin validar → **Registrar llegada** |
-| `YA_VALIDADO` | Recepción ya registró la llegada (muestra la hora)  |
+| `YA_VALIDADO` | Triaje ya registró la llegada (muestra la hora) → **Tomar triaje** |
 | `OTRO_DIA`    | La cita es de otra fecha: no le corresponde el turno |
 | `NO_ACTIVA`   | La cita fue cancelada, atendida o marcada como inasistencia |
 
 Al registrar la llegada se guarda una fila en `auditoria` (acción `VALIDAR_TICKET`, entidad `cita`) y el
-doctor recibe la notificación "Paciente en recepción". El estado de la cita no cambia: lo sigue cerrando
-el doctor al registrar la atención. Con los datos iniciales hay citas de hoy con el doctor `87654321`
-para probarlo.
+doctor recibe la notificación "Paciente en triaje". El estado de la cita no cambia: lo sigue cerrando el
+doctor al registrar la atención. Administración ya no valida tickets.
+
+**Pacientes con cita hoy** muestra las citas del día por hora y etapa (en espera, con triaje, por llegar y
+atendidos), se actualiza sola cada 30 segundos y busca por nombre, DNI, ticket o doctor. Si el paciente no
+trae su ticket, se le busca ahí y la llegada se registra desde su ficha.
+
+La ficha de triaje pide seis medidas obligatorias: peso, talla, presión arterial, pulso, temperatura y
+saturación de oxígeno, más observaciones opcionales. Cada medida con un valor anterior tiene la casilla
+**Mantener**, que copia el valor del último triaje en vez de medirlo otra vez (por ejemplo, el peso y la
+talla que se toman cada una o dos semanas). La columna `triaje.valores_mantenidos` anota qué medidas se
+copiaron, así cada valor conserva la fecha en que se midió de verdad. El triaje queda en `triaje` y en
+`auditoria` (`REGISTRAR_TRIAJE`), y el doctor recibe "Triaje listo" ("Triaje actualizado" si se rehace el
+mismo día). Con los datos iniciales hay citas de hoy con el doctor `87654321` para probarlo.
 
 ### Recordatorios automáticos (RF-22)
 
@@ -152,6 +168,8 @@ El doctor entra a **Agenda** (`/doctor` redirige ahí). Puede ver sus citas de h
 un rango que elige en el calendario (hasta 31 días). **Atender** abre `/doctor/consulta/[idCita]`:
 
 - **Paciente:** datos, alergias destacadas y antecedentes, que el doctor puede editar.
+- **Signos vitales:** los del último triaje con el IMC. Las medidas que se mantuvieron dicen cuándo se
+  tomaron, y si el triaje no es del día de la cita se marca "De otra fecha".
 - **Historia clínica:** atenciones anteriores de todo el centro con su receta, resultados de exámenes y
   documentos descargables. El doctor solo ve la historia de pacientes con los que tiene o tuvo una cita.
 - **Atención según la especialidad** (`especialidad.tipo`):
@@ -197,6 +215,7 @@ Cada formulario valida en el navegador y otra vez en la API, y guarda en Postgre
 | Formulario                              | Quién          | Dónde                                     | Tabla que llena                         |
 | --------------------------------------- | -------------- | ----------------------------------------- | --------------------------------------- |
 | Crear horarios de atención              | Administración | `/admin` → Gestionar nuevos horarios      | `horario`                               |
+| Registrar triaje (signos vitales)       | Triaje         | `/triaje` → Tomar triaje                  | `triaje` (+ `auditoria` y aviso al doctor) |
 | Nueva campaña médica                    | Administración | `/admin/comunicacion` → Nueva campaña     | `campania` (+ aviso a cada paciente en `notificacion`) |
 | Inscribirse a una campaña               | Paciente       | `/paciente/comunicacion` → Inscribirme a la campaña | `inscripcion_campania` (descuenta un cupo) |
 | Registrar atención médica               | Doctor         | `/doctor` → Atender                       | `atencion`, `documento_medico` (archivo opcional) |
@@ -234,17 +253,18 @@ colección, reinstala la base de prueba antes de la prueba de carga, porque la c
 
 ```
 src/
-  app/                  Rutas (App Router): /login, /paciente/*, /doctor/*, /admin/*
+  app/                  Rutas (App Router): /login, /paciente/*, /doctor/*, /triaje, /admin/*
   components/
     ui/                 Componentes de shadcn/ui (se agregan con `npx shadcn@latest add`)
     auth/               Login, registro (paciente o doctor) y recuperación de PIN
     citas/              Reserva, calendario, horarios, mis citas, historial, ticket
     doctor/             Agenda por rango de fechas, cambio de fecha, derivación y solicitudes
-    consulta/           Página de consulta: ficha, receta, reporte de exámenes e historia clínica
+    consulta/           Página de consulta: ficha, signos vitales, receta, reporte de exámenes e historia clínica
+    triaje/             Validar ticket, pacientes del día y registro de signos vitales
     admin/              Indicadores, responder solicitudes, crear horarios, campañas y reportes
     campanias/          Campañas vigentes, inscripción y comprobante del paciente
     portal/             Barra, notificaciones y estructura común de los portales
-  hooks/                Consultas con SWR (use-citas, use-doctor, use-admin, use-campanias,
+  hooks/                Consultas con SWR (use-citas, use-doctor, use-triaje, use-admin, use-campanias,
                         use-notificaciones) y use-session
   lib/
     api/                Cliente HTTP, tipos (DTOs) y servicios por módulo
@@ -293,7 +313,7 @@ Base `/api`. JSON en camelCase, fechas `"YYYY-MM-DD"` y horas `"HH:mm"`. Las rut
 | `GET`   | `/doctor/citas/atendidas`                                           | Citas con atención registrada, elegibles para derivación |
 | `GET`   | `/doctor/horarios-libres`                                           | Turnos libres propios (próximos 21 días)                |
 | `GET`   | `/doctor/agenda?desde=YYYY-MM-DD&hasta=YYYY-MM-DD`                  | Citas del doctor en el rango (hasta 31 días). Sin fechas, las de hoy |
-| `GET`   | `/doctor/citas/{id}/consulta`                                       | Paciente, antecedentes, historia clínica y `modo` de atención de una cita propia |
+| `GET`   | `/doctor/citas/{id}/consulta`                                       | Paciente, antecedentes, historia clínica, `modo` de atención y `triaje` (signos vitales vigentes o `null`) de una cita propia |
 | `PATCH` | `/doctor/citas/{id}/antecedentes`                                   | `{ alergias, antecedentes, medicacionHabitual }` |
 | `POST`  | `/doctor/atenciones/{id}/resultados`                                | `{ resultados: [{ tipoExamen, resultado, valorReferencia?, interpretacion? }] }`. Solo apoyo al diagnóstico; 409 si ya tiene |
 | `GET`   | `/doctor/documentos/{id}/descarga`                                  | Documento de un paciente que el doctor atiende |
@@ -320,11 +340,14 @@ Base `/api`. JSON en camelCase, fechas `"YYYY-MM-DD"` y horas `"HH:mm"`. Las rut
 | `GET`   | `/admin/solicitudes?estado=PENDIENTE`                               | Solicitudes de la más reciente a la más antigua, con `idAtencion`, `fechaRespuesta` y `revisor`. Sin `estado`, todas; 400 si el estado no existe |
 | `GET`   | `/admin/solicitudes/{id}/referencia`                                | PDF de la derivación vinculada; solo administración activa |
 | `PATCH` | `/admin/solicitudes/{id}`                                           | `{ decision: APROBAR\|RECHAZAR, respuesta? }` (el motivo es obligatorio al rechazar). 409 si ya se respondió |
-| `GET`   | `/admin/tickets/{numero}`                                           | Cita del ticket y si puede pasar (`resultado`: `VALIDO`, `YA_VALIDADO`, `OTRO_DIA`, `NO_ACTIVA`) |
-| `POST`  | `/admin/tickets/{numero}/validacion`                                | Registra la llegada del paciente y avisa al doctor. 409 si el ticket no es válido hoy |
 | `POST`  | `/admin/horarios`                                                   | `{ idDoctor, idConsultorio, fecha, horaInicio, horaFin, duracionMinutos }` → `{ creados, omitidos }` |
 | `GET`   | `/admin/campanias`                                                  | Todas las campañas con sus inscritos                    |
 | `POST`  | `/admin/campanias`                                                  | `{ titulo, descripcion?, fechaInicio, fechaFin, hora?, lugar?, cupos }` |
+| `GET`   | `/triaje/tickets/{numero}`                                          | Cita del ticket y si puede pasar (`resultado`: `VALIDO`, `YA_VALIDADO`, `OTRO_DIA`, `NO_ACTIVA`). Solo triaje |
+| `POST`  | `/triaje/tickets/{numero}/validacion`                               | Registra la llegada del paciente y avisa al doctor. 409 si el ticket no es válido hoy |
+| `GET`   | `/triaje/pacientes?fecha=YYYY-MM-DD`                                | Citas del día (por defecto hoy) con `llegada`, `triaje` y `etapa`: `POR_LLEGAR`, `EN_ESPERA`, `CON_TRIAJE`, `ATENDIDO` o `NO_ASISTIO` |
+| `GET`   | `/triaje/citas/{id}`                                                | Ficha de triaje: paciente, `puedeRegistrar` y `motivo`, signos vitales vigentes (`ultimo`) y hasta 5 triajes |
+| `POST`  | `/triaje/citas/{id}`                                                | `{ peso?, talla?, presionArterial?, frecuenciaCardiaca?, temperatura?, saturacionOxigeno?, mantener, observaciones? }` → 201. Cada medida va con su valor o en `mantener`; 400 si falta o está fuera de rango, 409 si el paciente aún no llega o no hay valor anterior que mantener |
 | `GET`   | `/campanias`                                                        | Campañas vigentes, indicando si el paciente ya se inscribió |
 | `POST`  | `/campanias/{id}/inscripcion`                                       | Inscribe al paciente. 409 si ya estaba inscrito o no quedan cupos |
 | `GET`   | `/campanias/inscripciones/{id}/comprobante`                         | PDF del comprobante de inscripción                      |

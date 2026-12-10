@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "6f1c2b1e-5a3d-4e8a-9c41-5a1d7b2e0c11",
     "name": "SaludGrau",
-    "description": "Prueba de integración de la API de SaludGrau (EDT 5.1): auth, catálogo, citas, recepción, doctor, administración, campañas, notificaciones y consulta del doctor, con sus casos de error.\n\nIMPORTANTE: esta colección CREA DATOS (cuentas, citas, atenciones, solicitudes, campañas) y bloquea una cuenta de demostración durante 5 minutos. Ejecútala SOLO contra una base de prueba recién instalada, nunca contra la base centro_salud de trabajo. Para repetirla, reinstala la base de prueba. La primera petición detiene la corrida si la base ya se usó.\n\nCómo ejecutarla, desde la carpeta raíz del proyecto:\n\n1. Instalar la base de prueba (con -Reiniciar si ya existe):\n   powershell -ExecutionPolicy Bypass -File sql/instalar_bd.ps1 -BaseDeDatos centro_salud_prueba\n\n2. Levantar el backend (JDK 25) contra esa base, en el puerto 8081 y con una carpeta de archivos aparte. Debe arrancar después de instalar la base, porque genera los turnos al iniciar:\n   cd citas_salud\n   ./mvnw spring-boot:run \"-Dspring-boot.run.arguments=--server.port=8081 --spring.datasource.url=jdbc:postgresql://localhost:5432/centro_salud_prueba --saludgrau.archivos.carpeta=target/archivos-prueba\"\n\n3. Correr la colección:\n   npx newman run docs/postman/SaludGrau.postman_collection.json -e docs/postman/SaludGrau.postman_environment.json\n\nRequisitos: el orden de las carpetas importa, porque cada petición usa los datos que devuelven las anteriores (ids, tickets y tokens se guardan en variables de la colección). Newman y el backend deben usar la misma zona horaria. La corrida funciona cualquier día de la semana, pero no entre las 23:30 y las 00:00, porque necesita crear turnos para hoy.\n\nLas cuentas son las de sql/03_datos_iniciales.sql, más la del laboratorio (sql/08_consulta_medica.sql), y están en el entorno, junto con baseUrl.",
+    "description": "Prueba de integración de la API de SaludGrau (EDT 5.1): auth, catálogo, citas, triaje, doctor, administración, campañas, notificaciones y consulta del doctor, con sus casos de error.\n\nIMPORTANTE: esta colección CREA DATOS (cuentas, citas, atenciones, solicitudes, campañas) y bloquea una cuenta de demostración durante 5 minutos. Ejecútala SOLO contra una base de prueba recién instalada, nunca contra la base centro_salud de trabajo. Para repetirla, reinstala la base de prueba. La primera petición detiene la corrida si la base ya se usó.\n\nCómo ejecutarla, desde la carpeta raíz del proyecto:\n\n1. Instalar la base de prueba (con -Reiniciar si ya existe):\n   powershell -ExecutionPolicy Bypass -File sql/instalar_bd.ps1 -BaseDeDatos centro_salud_prueba\n\n2. Levantar el backend (JDK 25) contra esa base, en el puerto 8081 y con una carpeta de archivos aparte. Debe arrancar después de instalar la base, porque genera los turnos al iniciar:\n   cd citas_salud\n   ./mvnw spring-boot:run \"-Dspring-boot.run.arguments=--server.port=8081 --spring.datasource.url=jdbc:postgresql://localhost:5432/centro_salud_prueba --saludgrau.archivos.carpeta=target/archivos-prueba\"\n\n3. Correr la colección:\n   npx newman run docs/postman/SaludGrau.postman_collection.json -e docs/postman/SaludGrau.postman_environment.json\n\nRequisitos: el orden de las carpetas importa, porque cada petición usa los datos que devuelven las anteriores (ids, tickets y tokens se guardan en variables de la colección). Newman y el backend deben usar la misma zona horaria. La corrida funciona cualquier día de la semana, pero no entre las 23:30 y las 00:00, porque necesita crear turnos para hoy.\n\nLas cuentas son las de sql/03_datos_iniciales.sql, más la del laboratorio (sql/08_consulta_medica.sql) y la de triaje (sql/12_triaje.sql), y están en el entorno, junto con baseUrl.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -308,6 +308,60 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"dni\": \"{{dniAdmin}}\",\n  \"pin\": \"{{pinAdmin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login triaje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Entrega el token y los datos del usuario\", () => {",
+                  "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.usuario.dni).to.equal(pm.variables.get('dniTriaje'));",
+                  "  pm.expect(json.usuario.rol).to.equal('TRIAJE');",
+                  "});",
+                  "pm.collectionVariables.set('tokenTriaje', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dni\": \"{{dniTriaje}}\",\n  \"pin\": \"{{pinTriaje}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3631,8 +3685,8 @@
       ]
     },
     {
-      "name": "05 Recepción",
-      "description": "Consulta y validación del ticket con sus cuatro resultados: VALIDO, YA_VALIDADO, OTRO_DIA y NO_ACTIVA.",
+      "name": "05 Triaje",
+      "description": "Llegada del paciente con su ticket (VALIDO, YA_VALIDADO, OTRO_DIA y NO_ACTIVA) y registro de sus signos vitales, con la opción de mantener los del triaje anterior. Administración ya no valida tickets.",
       "item": [
         {
           "name": "Consultar un ticket inexistente",
@@ -3652,13 +3706,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/A-9999",
+              "raw": "{{baseUrl}}/api/triaje/tickets/A-9999",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "A-9999"
               ]
@@ -3668,7 +3722,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -3694,13 +3748,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketHoy1}}",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketHoy1}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketHoy1}}"
               ]
@@ -3711,6 +3765,89 @@
                 {
                   "key": "token",
                   "value": "{{tokenPaciente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Administración ya no valida tickets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"Mensaje: Esta opción no está disponible para tu tipo de cuenta.\", () => pm.expect(pm.response.json().message).to.include(\"Esta opción no está disponible para tu tipo de cuenta.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketHoy1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "tickets",
+                "{{ticketHoy1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "El doctor no entra al triaje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"Mensaje: Esta opción no está disponible para tu tipo de cuenta.\", () => pm.expect(pm.response.json().message).to.include(\"Esta opción no está disponible para tu tipo de cuenta.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/pacientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "pacientes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDoctor}}",
                   "type": "string"
                 }
               ]
@@ -3743,13 +3880,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketHoy1}}",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketHoy1}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketHoy1}}"
               ]
@@ -3759,7 +3896,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -3799,13 +3936,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketMinusculas}}",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketMinusculas}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketMinusculas}}"
               ]
@@ -3815,7 +3952,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -3846,13 +3983,13 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketHoy1}}/validacion",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketHoy1}}/validacion",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketHoy1}}",
                 "validacion"
@@ -3863,7 +4000,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -3889,13 +4026,13 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketHoy1}}/validacion",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketHoy1}}/validacion",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketHoy1}}",
                 "validacion"
@@ -3906,7 +4043,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -3937,13 +4074,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketHoy1}}",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketHoy1}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketHoy1}}"
               ]
@@ -3953,7 +4090,463 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pacientes de hoy en triaje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "const cita = json.find((p) => p.idCita === Number(pm.collectionVariables.get('idCitaHoy1')));",
+                  "pm.test(\"La cita validada espera triaje con su hora de llegada\", () => {",
+                  "  pm.expect(cita).to.be.an('object');",
+                  "  pm.expect(cita.etapa).to.equal('EN_ESPERA');",
+                  "  pm.expect(cita.llegada).to.match(/^\\d{2}:\\d{2}$/);",
+                  "  pm.expect(cita.triaje).to.be.null;",
+                  "});",
+                  "pm.test(\"Van en orden de hora\", () => {",
+                  "  pm.expect(json.every((p, i) => i === 0 || json[i - 1].horaInicio <= p.horaInicio)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/pacientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "pacientes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTriaje}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ficha de triaje de la cita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Ya se puede registrar el triaje\", () => {",
+                  "  pm.expect(json.puedeRegistrar).to.be.true;",
+                  "  pm.expect(json.motivo).to.be.null;",
+                  "  pm.expect(json.numeroTicket).to.equal(pm.collectionVariables.get('ticketHoy1'));",
+                  "  pm.expect(json.paciente.nombreCompleto).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.llegada).to.match(/^\\d{2}:\\d{2}$/);",
+                  "});",
+                  "pm.test(\"El paciente aún no tiene triajes\", () => {",
+                  "  pm.expect(json.ultimo).to.be.null;",
+                  "  pm.expect(json.anteriores).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/citas/{{idCitaHoy1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "citas",
+                "{{idCitaHoy1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTriaje}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Triaje sin medidas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje: Registra el peso o elige mantener el valor anterior.\", () => pm.expect(pm.response.json().message).to.include(\"Registra el peso o elige mantener el valor anterior.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/citas/{{idCitaHoy1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "citas",
+                "{{idCitaHoy1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTriaje}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mantener\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mantener sin un triaje anterior",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Mensaje: No hay un valor anterior que mantener para el peso.\", () => pm.expect(pm.response.json().message).to.include(\"No hay un valor anterior que mantener para el peso.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/citas/{{idCitaHoy1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "citas",
+                "{{idCitaHoy1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTriaje}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"talla\": 158,\n  \"presionArterial\": \"118/76\",\n  \"frecuenciaCardiaca\": 74,\n  \"temperatura\": 36.6,\n  \"saturacionOxigeno\": 98,\n  \"mantener\": [\n    \"peso\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Triaje con una presión imposible",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje: la sistólica (el primer número) debe ser mayor que la diastólica.\", () => pm.expect(pm.response.json().message).to.include(\"la sistólica (el primer número) debe ser mayor que la diastólica.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/citas/{{idCitaHoy1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "citas",
+                "{{idCitaHoy1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTriaje}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peso\": 62.5,\n  \"talla\": 158,\n  \"presionArterial\": \"80/120\",\n  \"frecuenciaCardiaca\": 74,\n  \"temperatura\": 36.6,\n  \"saturacionOxigeno\": 98,\n  \"mantener\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar el triaje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Guarda las seis medidas y calcula el IMC\", () => {",
+                  "  pm.expect(json.peso.valor).to.equal('62.5');",
+                  "  pm.expect(json.talla.valor).to.equal('158');",
+                  "  pm.expect(json.presionArterial.valor).to.equal('118/76');",
+                  "  pm.expect(json.frecuenciaCardiaca.valor).to.equal('74');",
+                  "  pm.expect(json.temperatura.valor).to.equal('36.6');",
+                  "  pm.expect(json.saturacionOxigeno.valor).to.equal('98');",
+                  "  pm.expect(json.imc).to.equal('25.0');",
+                  "  pm.expect(json.peso.mantenida).to.be.false;",
+                  "  pm.expect(json.observaciones).to.equal('Refiere dolor de garganta (Postman).');",
+                  "});",
+                  "pm.collectionVariables.set('fechaPrimerTriaje', json.fecha);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/citas/{{idCitaHoy1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "citas",
+                "{{idCitaHoy1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTriaje}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peso\": 62.5,\n  \"talla\": 158,\n  \"presionArterial\": \"118/76\",\n  \"frecuenciaCardiaca\": 74,\n  \"temperatura\": 36.6,\n  \"saturacionOxigeno\": 98,\n  \"mantener\": [],\n  \"observaciones\": \"Refiere dolor de garganta (Postman).\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Triaje que mantiene el peso y la talla",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Copia el peso y la talla con la fecha en que se midieron\", () => {",
+                  "  pm.expect(json.peso.valor).to.equal('62.5');",
+                  "  pm.expect(json.peso.mantenida).to.be.true;",
+                  "  pm.expect(json.talla.mantenida).to.be.true;",
+                  "  pm.expect(json.peso.medidaEl).to.equal(pm.collectionVariables.get('fechaPrimerTriaje'));",
+                  "});",
+                  "pm.test(\"Las demás medidas son de este triaje\", () => {",
+                  "  pm.expect(json.temperatura.valor).to.equal('37.1');",
+                  "  pm.expect(json.temperatura.mantenida).to.be.false;",
+                  "  pm.expect(json.temperatura.medidaEl).to.equal(json.fecha);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/triaje/citas/{{idCitaHoy1}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "triaje",
+                "citas",
+                "{{idCitaHoy1}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTriaje}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"presionArterial\": \"122/78\",\n  \"frecuenciaCardiaca\": 80,\n  \"temperatura\": 37.1,\n  \"saturacionOxigeno\": 97,\n  \"mantener\": [\n    \"peso\",\n    \"talla\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "La consulta del doctor muestra el triaje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Trae los signos vitales del último triaje\", () => {",
+                  "  pm.expect(json.triaje).to.be.an('object');",
+                  "  pm.expect(json.triaje.temperatura.valor).to.equal('37.1');",
+                  "  pm.expect(json.triaje.peso.mantenida).to.be.true;",
+                  "  pm.expect(json.triaje.imc).to.equal('25.0');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor/citas/{{idCitaHoy1}}/consulta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctor",
+                "citas",
+                "{{idCitaHoy1}}",
+                "consulta"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenDoctor}}",
                   "type": "string"
                 }
               ]
@@ -3983,13 +4576,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketFuturo}}",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketFuturo}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketFuturo}}"
               ]
@@ -3999,7 +4592,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -4025,13 +4618,13 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketFuturo}}/validacion",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketFuturo}}/validacion",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketFuturo}}",
                 "validacion"
@@ -4042,7 +4635,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -4073,13 +4666,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketCancelado}}",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketCancelado}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketCancelado}}"
               ]
@@ -4089,7 +4682,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -4115,13 +4708,13 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketCancelado}}/validacion",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketCancelado}}/validacion",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketCancelado}}",
                 "validacion"
@@ -4132,7 +4725,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -4805,13 +5398,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/tickets/{{ticketHoy1}}",
+              "raw": "{{baseUrl}}/api/triaje/tickets/{{ticketHoy1}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "admin",
+                "triaje",
                 "tickets",
                 "{{ticketHoy1}}"
               ]
@@ -4821,7 +5414,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{tokenAdmin}}",
+                  "value": "{{tokenTriaje}}",
                   "type": "string"
                 }
               ]
@@ -7587,8 +8180,11 @@
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "const titulos = json.map((n) => n.titulo);",
-                  "pm.test(\"Incluye la llegada a recepción y la respuesta de administración\", () => {",
-                  "  pm.expect(titulos).to.include('Paciente en recepción · ' + pm.collectionVariables.get('ticketHoy1'));",
+                  "pm.test(\"Incluye la llegada a triaje, el triaje y la respuesta de administración\", () => {",
+                  "  const ticket = pm.collectionVariables.get('ticketHoy1');",
+                  "  pm.expect(titulos).to.include('Paciente en triaje · ' + ticket);",
+                  "  pm.expect(titulos).to.include('Triaje listo · ' + ticket);",
+                  "  pm.expect(titulos).to.include('Triaje actualizado · ' + ticket);",
                   "  pm.expect(titulos).to.include('Solicitud aprobada');",
                   "  pm.expect(titulos).to.include('Solicitud rechazada');",
                   "});"

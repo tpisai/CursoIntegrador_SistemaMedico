@@ -37,7 +37,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Panel de administración y recepción (pantalla 04): RF-13, RF-17 y RF-18. */
+/** Panel de administración (pantalla 04): RF-13, RF-17 y RF-18. */
 @Service
 @Transactional
 public class AdminService {

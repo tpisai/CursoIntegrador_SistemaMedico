@@ -1,17 +1,18 @@
 package com.cis.citas_salud.service;
 
 import com.cis.citas_salud.api.ApiException;
-import com.cis.citas_salud.api.dto.AdminDto.ResultadoTicket;
-import com.cis.citas_salud.api.dto.AdminDto.TicketResponse;
+import com.cis.citas_salud.api.dto.TriajeDto.ResultadoTicket;
+import com.cis.citas_salud.api.dto.TriajeDto.TicketResponse;
 import com.cis.citas_salud.api.seguridad.UsuarioSesion;
 import com.cis.citas_salud.entity.Auditoria;
 import com.cis.citas_salud.entity.Cita;
 import com.cis.citas_salud.entity.Doctor;
 import com.cis.citas_salud.entity.Notificacion;
 import com.cis.citas_salud.entity.Paciente;
-import com.cis.citas_salud.entity.PersonalAdministrativo;
+import com.cis.citas_salud.entity.Usuario;
 import com.cis.citas_salud.repository.AuditoriaRepository;
 import com.cis.citas_salud.repository.CitaRepository;
+import com.cis.citas_salud.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,7 +45,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** RF-12: validación del ticket en recepción, con sus cuatro resultados posibles. */
+/** RF-12: el personal de triaje valida el ticket del paciente, con sus cuatro resultados posibles. */
 @ExtendWith(MockitoExtension.class)
 class RecepcionServiceTest {
 
@@ -52,7 +53,7 @@ class RecepcionServiceTest {
     private static final LocalDate HOY = LocalDate.now();
 
     @Mock
-    private AdminService adminService;
+    private UsuarioRepository usuarioRepository;
     @Mock
     private CitaRepository citaRepository;
     @Mock
@@ -61,18 +62,17 @@ class RecepcionServiceTest {
     private NotificacionService notificacionService;
 
     private RecepcionService servicio;
-    private final UsuarioSesion sesion = new UsuarioSesion(1, UsuarioSesion.ADMINISTRADOR);
-    private PersonalAdministrativo admin;
+    private final UsuarioSesion sesion = new UsuarioSesion(5, UsuarioSesion.TRIAJE);
+    private Usuario enfermera;
     private Doctor doctor;
 
     @BeforeEach
     void preparar() {
-        servicio = new RecepcionService(adminService, citaRepository, auditoriaRepository, notificacionService);
-        admin = new PersonalAdministrativo();
-        admin.setUsuario(DatosPrueba.usuario(1, UsuarioSesion.ADMINISTRADOR, "44556677"));
+        servicio = new RecepcionService(usuarioRepository, citaRepository, auditoriaRepository, notificacionService);
+        enfermera = DatosPrueba.usuario(5, UsuarioSesion.TRIAJE, "44556688");
         doctor = DatosPrueba.doctor(3, DatosPrueba.usuario(20, UsuarioSesion.DOCTOR, "87654321"));
         // Común a casi todas las pruebas; las de formato del número no lo necesitan.
-        lenient().when(adminService.personal(sesion)).thenReturn(admin);
+        lenient().when(usuarioRepository.findById(5)).thenReturn(Optional.of(enfermera));
     }
 
     private Cita existeLaCita(LocalDate fecha, String estado) {
@@ -88,7 +88,7 @@ class RecepcionServiceTest {
     }
 
     private Auditoria validadoAntes() {
-        Auditoria previa = new Auditoria(admin.getUsuario(), Auditoria.VALIDAR_TICKET, Auditoria.ENTIDAD_CITA, ID_CITA, "");
+        Auditoria previa = new Auditoria(enfermera, Auditoria.VALIDAR_TICKET, Auditoria.ENTIDAD_CITA, ID_CITA, "");
         previa.setFecha(LocalDateTime.now().withHour(8).withMinute(45));
         when(auditoriaRepository.findFirstByAccionAndEntidadAndIdRegistroAndResultadoOrderByFechaDesc(
                 Auditoria.VALIDAR_TICKET, Auditoria.ENTIDAD_CITA, ID_CITA, Auditoria.EXITOSO)).thenReturn(Optional.of(previa));
@@ -107,14 +107,14 @@ class RecepcionServiceTest {
 
         ArgumentCaptor<Auditoria> registro = ArgumentCaptor.forClass(Auditoria.class);
         verify(auditoriaRepository).save(registro.capture());
-        assertSame(admin.getUsuario(), registro.getValue().getUsuario());
+        assertSame(enfermera, registro.getValue().getUsuario());
         assertEquals(Auditoria.VALIDAR_TICKET, registro.getValue().getAccion());
         assertEquals(Auditoria.ENTIDAD_CITA, registro.getValue().getEntidad());
         assertEquals(ID_CITA, registro.getValue().getIdRegistro());
         assertEquals(Auditoria.EXITOSO, registro.getValue().getResultado());
 
         verify(notificacionService).crear(eq(doctor.getUsuario()), eq(Notificacion.CITA),
-                contains("Paciente en recepción"), anyString());
+                contains("Paciente en triaje"), contains("pasa a triaje"));
         // Ya quedó registrada: el frontend muestra "Llegada registrada" con este resultado.
         assertEquals(ResultadoTicket.YA_VALIDADO, respuesta.resultado());
         assertNotNull(respuesta.validadoEn());
@@ -178,12 +178,39 @@ class RecepcionServiceTest {
     }
 
     @Test
-    void sinPermisoDeAdministracionNoSeConsultaLaCita() {
-        when(adminService.personal(sesion)).thenThrow(ApiException.prohibido("Sin permiso."));
+    void administracionYaNoValidaTickets() {
+        UsuarioSesion admin = new UsuarioSesion(1, UsuarioSesion.ADMINISTRADOR);
 
-        exigeError(HttpStatus.FORBIDDEN, () -> servicio.validar(sesion, TICKET));
+        exigeError(HttpStatus.FORBIDDEN, () -> servicio.validar(admin, TICKET));
+        exigeError(HttpStatus.FORBIDDEN, () -> servicio.consultar(admin, TICKET));
 
         verifyNoInteractions(citaRepository, auditoriaRepository);
+    }
+
+    @Test
+    void personalDeTriajeInactivoNoValida() {
+        enfermera.setEstado("INACTIVO");
+
+        ApiException error = exigeError(HttpStatus.FORBIDDEN, () -> servicio.validar(sesion, TICKET));
+
+        assertEquals("Tu cuenta de triaje no está activa.", error.getMessage());
+        verifyNoInteractions(citaRepository, auditoriaRepository);
+    }
+
+    @Test
+    void laLlegadaDeVariasCitasSaleDeUnaSolaConsulta() {
+        Paciente paciente = DatosPrueba.paciente(1, DatosPrueba.usuario(10, UsuarioSesion.PACIENTE, "12345678"));
+        Cita una = DatosPrueba.cita(ID_CITA, paciente, DatosPrueba.horario(5, doctor, HOY), Cita.CONFIRMADA);
+        Cita otra = DatosPrueba.cita(34, paciente, DatosPrueba.horario(6, doctor, HOY), Cita.RESERVADA);
+        LocalDateTime ocho = HOY.atTime(8, 10);
+        when(auditoriaRepository.ultimasEntre(Auditoria.VALIDAR_TICKET, Auditoria.ENTIDAD_CITA, java.util.List.of(ID_CITA, 34),
+                HOY.atStartOfDay(), HOY.plusDays(1).atStartOfDay()))
+                .thenReturn(java.util.List.<Object[]>of(new Object[] {ID_CITA, ocho}));
+
+        var llegadas = servicio.llegadas(java.util.List.of(una, otra), HOY);
+
+        assertEquals(ocho, llegadas.get(ID_CITA));
+        assertNull(llegadas.get(34));
     }
 
     // ----- Consultar: informa el resultado sin registrar nada -----

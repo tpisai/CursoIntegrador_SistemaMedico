@@ -15,9 +15,12 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class Auditoria {
 
-    // Acción que registra recepción al validar el ticket de una cita (RF-12).
+    // Acción que registra triaje al validar el ticket de una cita (RF-12).
     public static final String VALIDAR_TICKET = "VALIDAR_TICKET";
     public static final String ENTIDAD_CITA = "cita";
+    // Acción que registra triaje al guardar los signos vitales de un paciente.
+    public static final String REGISTRAR_TRIAJE = "REGISTRAR_TRIAJE";
+    public static final String ENTIDAD_TRIAJE = "triaje";
 
     // Valores permitidos por chk_auditoria_resultado.
     public static final String EXITOSO = "EXITOSO";

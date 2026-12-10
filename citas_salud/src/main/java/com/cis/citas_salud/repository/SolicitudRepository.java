@@ -61,6 +61,22 @@ public interface SolicitudRepository extends JpaRepository<Solicitud, Integer> {
             """)
     List<Solicitud> recientes();
 
+    /** Solicitudes de un estado para el panel, de la más reciente a la más antigua. */
+    @Query("""
+            select s from Solicitud s
+            join fetch s.doctor d
+            join fetch d.usuario
+            join fetch d.especialidad
+            join fetch s.cita c
+            join fetch c.horario h
+            join fetch h.consultorio
+            join fetch c.paciente p
+            join fetch p.usuario
+            where s.estado = :estado
+            order by s.fechaSolicitud desc
+            """)
+    List<Solicitud> recientesConEstado(@Param("estado") String estado);
+
     /** Cambios de fecha aprobados que el paciente todavía no resolvió. */
     @Query("""
             select s from Solicitud s

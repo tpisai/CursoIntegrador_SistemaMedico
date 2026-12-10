@@ -106,6 +106,10 @@ public final class AdminDto {
             String detalle,
             String motivo,
             String respuestaAdmin,
+            // "YYYY-MM-DDTHH:mm:ss" de la respuesta; null mientras está pendiente.
+            String fechaRespuesta,
+            // "Andrea Meza": quien respondió; null mientras está pendiente.
+            String revisor,
             Integer idAtencion) {
     }
 

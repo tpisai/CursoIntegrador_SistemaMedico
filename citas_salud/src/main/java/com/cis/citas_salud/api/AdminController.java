@@ -161,9 +161,11 @@ public class AdminController {
                 reportePrescripcionService.csv(sesion, desde, hasta, idEspecialidad, idDoctor));
     }
 
+    /** Sin estado, todas las solicitudes; con estado (p. ej. PENDIENTE), solo las de ese estado. */
     @GetMapping("/solicitudes")
-    public List<SolicitudAdminResponse> solicitudes(UsuarioSesion sesion) {
-        return adminService.solicitudes(sesion);
+    public List<SolicitudAdminResponse> solicitudes(UsuarioSesion sesion,
+                                                    @RequestParam(value = "estado", required = false) String estado) {
+        return adminService.solicitudes(sesion, estado);
     }
 
     @GetMapping("/solicitudes/{id}/referencia")

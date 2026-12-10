@@ -13,7 +13,7 @@ export default function MisCitasPage() {
     <>
       <Encabezado
         titulo="Mis citas"
-        descripcion="Confirma tu asistencia, muestra tu ticket en recepción o cancela si no podrás ir."
+        descripcion="Confirma tu asistencia, muestra tu ticket en triaje o cancela si no podrás ir."
       />
       <CambiosPacienteCard />
       <MisCitasCard mostrarAgendar />

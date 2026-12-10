@@ -221,7 +221,7 @@ export function MisCitasCard({
                   <span className="text-xl font-bold text-primary">N.° {proxima.numeroTicket}</span>
                 </div>
                 <AlertDescription className="flex-1">
-                  Presenta este número en recepción para validar tu cita del{" "}
+                  Presenta este número en triaje para validar tu cita del{" "}
                   {formatDiaHora(proxima.fecha, proxima.horaInicio).replace(" · ", ", ")} — {proxima.especialidad}.
                 </AlertDescription>
                 <Button

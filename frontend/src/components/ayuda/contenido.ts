@@ -61,7 +61,7 @@ const PACIENTE: ContenidoAyuda = {
       pasos: [
         "En el inicio verás tu próxima cita con el botón «Ver ticket».",
         "También puedes abrirlo desde «Mis citas», en cada cita activa.",
-        "Presenta el número de ticket en Admisión el día de tu cita, 15 minutos antes del horario.",
+        "Presenta el número de ticket en Triaje el día de tu cita, 15 minutos antes del horario.",
       ],
     },
     {
@@ -114,7 +114,7 @@ const PACIENTE: ContenidoAyuda = {
         "Tu DNI físico.",
         "El número de ticket de tu cita (puedes mostrarlo desde el celular).",
         "Resultados de exámenes o recetas anteriores relacionados con tu consulta.",
-        "Llega 15 minutos antes para pasar por Admisión y Triaje.",
+        "Llega 15 minutos antes para pasar por Triaje, donde validan tu ticket y toman tus signos vitales.",
       ],
     },
     {

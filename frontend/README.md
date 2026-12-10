@@ -92,7 +92,8 @@ consultorio, así que no aparece en la reserva en línea.
 | `/doctor/agenda`         | Agenda del doctor: hoy, 7 días o un rango de fechas  | RF-14                |
 | `/doctor/consulta/[idCita]` | Consulta: ficha o reporte de exámenes e historia clínica del paciente | RF-10, RF-11 |
 | `/doctor/solicitudes`    | Pedir cambio de fecha o derivación y seguir la respuesta | RF-15, RF-16     |
-| `/admin`                 | 04 · Panel de Administración: indicadores, validación de tickets, solicitudes, horarios | RF-12, RF-13, RF-17, RF-18 |
+| `/admin`                 | 04 · Panel de Administración: indicadores, validación de tickets, solicitudes pendientes, horarios | RF-12, RF-13, RF-17, RF-18 |
+| `/admin/solicitudes`     | Historial de solicitudes del personal médico: filtros por estado y tipo, búsqueda y respuesta | RF-17, RF-18 |
 | `/admin/comunicacion`    | 05 · Comunicación y Campañas (lado administración)   | RF-19, RF-20         |
 | `/admin/reportes`        | Reportes de control con menú lateral; abre el primero (`/admin/reportes/citas`) | EDT 4.8 |
 | `/admin/reportes/citas`  | Citas y ausentismo, con filtros por especialidad, doctor y estado | EDT 4.8 |
@@ -200,7 +201,7 @@ Cada formulario valida en el navegador y otra vez en la API, y guarda en Postgre
 | Inscribirse a una campaña               | Paciente       | `/paciente/comunicacion` → Inscribirme a la campaña | `inscripcion_campania` (descuenta un cupo) |
 | Registrar atención médica               | Doctor         | `/doctor` → Atender                       | `atencion`, `documento_medico` (archivo opcional) |
 | Emitir orden de exámenes                 | Doctor         | `/doctor` → Atender                       | `orden_examen` (PDF disponible para doctor y paciente) |
-| Aprobar o rechazar solicitudes          | Administración | `/admin` → Solicitudes de cambio de fecha / de derivación | `solicitud` (+ avisa al paciente, que elige el nuevo horario en su portal) |
+| Aprobar o rechazar solicitudes          | Administración | `/admin` (pendientes) o `/admin/solicitudes` (historial) | `solicitud` (+ avisa al paciente, que elige el nuevo horario en su portal) |
 | Elegir el nuevo horario de un cambio    | Paciente       | Modal bloqueante al entrar al portal      | `solicitud` (+ mueve o cancela la `cita` y emite la constancia en PDF) |
 
 Además están los formularios de la primera entrega: registro de cuenta (`usuario`, `paciente` o
@@ -316,7 +317,7 @@ Base `/api`. JSON en camelCase, fechas `"YYYY-MM-DD"` y horas `"HH:mm"`. Las rut
 | `GET`   | `/admin/reportes/prescripcion?desde=YYYY-MM-DD&hasta=YYYY-MM-DD&idEspecialidad=...&idDoctor=...` | JSON de indicadores, medicamentos, diagnósticos, recetas por médico y tendencia semanal; especialidad y médico son opcionales |
 | `GET`   | `/admin/reportes/prescripcion/pdf?...`                              | PDF JasperReports con indicadores, gráficos y resumen por médico |
 | `GET`   | `/admin/reportes/prescripcion/csv?...`                              | CSV compatible con Excel con todas las secciones del reporte |
-| `GET`   | `/admin/solicitudes`                                                | Todas las solicitudes con su estado e `idAtencion` cuando ya existe atención |
+| `GET`   | `/admin/solicitudes?estado=PENDIENTE`                               | Solicitudes de la más reciente a la más antigua, con `idAtencion`, `fechaRespuesta` y `revisor`. Sin `estado`, todas; 400 si el estado no existe |
 | `GET`   | `/admin/solicitudes/{id}/referencia`                                | PDF de la derivación vinculada; solo administración activa |
 | `PATCH` | `/admin/solicitudes/{id}`                                           | `{ decision: APROBAR\|RECHAZAR, respuesta? }` (el motivo es obligatorio al rechazar). 409 si ya se respondió |
 | `GET`   | `/admin/tickets/{numero}`                                           | Cita del ticket y si puede pasar (`resultado`: `VALIDO`, `YA_VALIDADO`, `OTRO_DIA`, `NO_ACTIVA`) |

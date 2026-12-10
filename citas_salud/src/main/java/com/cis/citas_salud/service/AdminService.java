@@ -33,6 +33,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /** Panel de administración y recepción (pantalla 04): RF-13, RF-17 y RF-18. */
@@ -42,6 +44,8 @@ public class AdminService {
 
     private static final String APROBADA = "APROBADA";
     private static final String RECHAZADA = "RECHAZADA";
+    private static final Set<String> ESTADOS_SOLICITUD =
+            Set.of(Solicitud.PENDIENTE, "EN_REVISION", APROBADA, RECHAZADA, Solicitud.RESUELTA);
     private static final int MAX_TURNOS = 48;
     private static final int MESES_A_FUTURO = 6;
 
@@ -87,15 +91,38 @@ public class AdminService {
                 cerradas == 0 ? 0 : (int) Math.round(100.0 * noAsistio / cerradas));
     }
 
+    /** RF-17: solicitudes de los doctores. Sin estado, todas; con estado, solo las de ese estado. */
     @Transactional(readOnly = true)
-    public List<SolicitudAdminResponse> solicitudes(UsuarioSesion sesion) {
+    public List<SolicitudAdminResponse> solicitudes(UsuarioSesion sesion, String estado) {
         personal(sesion);
-        List<Solicitud> solicitudes = solicitudRepository.recientes();
+        String filtro = estado == null || estado.isBlank() ? null : estado.trim().toUpperCase();
+        if (filtro != null && !ESTADOS_SOLICITUD.contains(filtro)) {
+            throw ApiException.datosInvalidos("El estado de la solicitud no es válido.");
+        }
+        List<Solicitud> solicitudes = filtro == null
+                ? solicitudRepository.recientes()
+                : solicitudRepository.recientesConEstado(filtro);
         if (solicitudes.isEmpty()) return List.of();
         List<Integer> citas = solicitudes.stream().map(s -> s.getCita().getIdCita()).distinct().toList();
         Map<Integer, Integer> atencionPorCita = atencionRepository.findByCita_IdCitaIn(citas).stream()
                 .collect(Collectors.toMap(a -> a.getCita().getIdCita(), Atencion::getIdAtencion));
-        return solicitudes.stream().map(s -> respuesta(s, atencionPorCita.get(s.getCita().getIdCita()))).toList();
+        Map<Integer, String> revisores = revisores(solicitudes);
+        return solicitudes.stream()
+                .map(s -> respuesta(s, atencionPorCita.get(s.getCita().getIdCita()),
+                        s.getIdPersonalRevisor() == null ? null : revisores.get(s.getIdPersonalRevisor())))
+                .toList();
+    }
+
+    /** Nombre corto de quien respondió cada solicitud, en una sola consulta. */
+    private Map<Integer, String> revisores(List<Solicitud> solicitudes) {
+        Set<Integer> ids = solicitudes.stream()
+                .map(Solicitud::getIdPersonalRevisor)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (ids.isEmpty()) return Map.of();
+        return personalRepository.findByIdPersonalAdministrativoIn(ids).stream()
+                .collect(Collectors.toMap(PersonalAdministrativo::getIdPersonalAdministrativo,
+                        p -> p.getUsuario().getNombreCorto()));
     }
 
     public SolicitudAdminResponse responder(UsuarioSesion sesion, Integer idSolicitud, ResponderSolicitudRequest datos) {
@@ -153,7 +180,7 @@ public class AdminService {
         solicitud.setIdPersonalRevisor(admin.getIdPersonalAdministrativo());
         Integer idAtencion = atencionRepository.findByCita_IdCita(solicitud.getCita().getIdCita())
                 .map(com.cis.citas_salud.entity.Atencion::getIdAtencion).orElse(null);
-        return respuesta(solicitud, idAtencion);
+        return respuesta(solicitud, idAtencion, admin.getUsuario().getNombreCorto());
     }
 
     public CrearHorariosResponse crearHorarios(UsuarioSesion sesion, CrearHorariosRequest datos) {
@@ -198,7 +225,7 @@ public class AdminService {
                 .orElseThrow(() -> ApiException.prohibido("Tu cuenta no tiene un perfil de personal administrativo activo."));
     }
 
-    private SolicitudAdminResponse respuesta(Solicitud s, Integer idAtencion) {
+    private SolicitudAdminResponse respuesta(Solicitud s, Integer idAtencion, String revisor) {
         Cita cita = s.getCita();
         Horario h = cita.getHorario();
         Doctor d = s.getDoctor();
@@ -216,6 +243,8 @@ public class AdminService {
                 DoctorService.detalleLegible(s, objectMapper),
                 s.getMotivo(),
                 s.getRespuestaAdmin(),
+                s.getFechaRespuesta() == null ? null : Formato.fechaHora(s.getFechaRespuesta()),
+                revisor,
                 idAtencion);
     }
 }

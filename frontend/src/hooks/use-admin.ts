@@ -12,8 +12,9 @@ export function useResumenAdmin() {
   return useSWR<ResumenAdmin>(rutasAdmin.resumen, AL_DIA)
 }
 
-export function useSolicitudesAdmin() {
-  return useSWR<SolicitudAdmin[]>(rutasAdmin.solicitudes, AL_DIA)
+/** Con soloPendientes, las que esperan respuesta (panel de inicio); si no, todas (página Solicitudes). */
+export function useSolicitudesAdmin({ soloPendientes = false }: { soloPendientes?: boolean } = {}) {
+  return useSWR<SolicitudAdmin[]>(soloPendientes ? rutasAdmin.solicitudesPendientes : rutasAdmin.solicitudes, AL_DIA)
 }
 
 export function useFiltrosReporte() {

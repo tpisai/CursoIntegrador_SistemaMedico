@@ -34,9 +34,11 @@ import org.springframework.http.HttpStatus;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static com.cis.citas_salud.service.DatosPrueba.exigeError;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -163,9 +165,72 @@ class AdminServiceTest {
         atencion.setCita(cita);
         when(atencionRepository.findByCita_IdCitaIn(List.of(33))).thenReturn(List.of(atencion));
 
-        List<SolicitudAdminResponse> solicitudes = servicio.solicitudes(sesion);
+        List<SolicitudAdminResponse> solicitudes = servicio.solicitudes(sesion, null);
 
         assertEquals(90, solicitudes.get(0).idAtencion());
+        assertNull(solicitudes.get(0).fechaRespuesta());
+        assertNull(solicitudes.get(0).revisor());
+    }
+
+    // ----- Listado de solicitudes (RF-17) -----
+
+    @Test
+    void conEstadoSoloSeConsultanLasDeEseEstado() {
+        existeElPersonal();
+        when(solicitudRepository.recientesConEstado(Solicitud.PENDIENTE)).thenReturn(List.of(derivacion()));
+
+        List<SolicitudAdminResponse> solicitudes = servicio.solicitudes(sesion, " pendiente ");
+
+        assertEquals(1, solicitudes.size());
+        verify(solicitudRepository, never()).recientes();
+    }
+
+    @Test
+    void sinEstadoOEnBlancoSeListanTodas() {
+        existeElPersonal();
+        when(solicitudRepository.recientes()).thenReturn(List.of());
+
+        assertEquals(List.of(), servicio.solicitudes(sesion, null));
+        assertEquals(List.of(), servicio.solicitudes(sesion, "  "));
+
+        verify(solicitudRepository, never()).recientesConEstado(anyString());
+    }
+
+    @Test
+    void estadoDeSolicitudDesconocidoResponde400() {
+        existeElPersonal();
+
+        ApiException error = exigeError(HttpStatus.BAD_REQUEST, () -> servicio.solicitudes(sesion, "ARCHIVADA"));
+
+        assertEquals("El estado de la solicitud no es válido.", error.getMessage());
+        verifyNoInteractions(solicitudRepository);
+    }
+
+    @Test
+    void lasRespondidasMuestranCuandoYQuienRespondio() {
+        existeElPersonal();
+        Solicitud respondida = derivacion();
+        respondida.setEstado("APROBADA");
+        respondida.setRespuestaAdmin("Hoja de referencia lista.");
+        respondida.setFechaRespuesta(LocalDateTime.of(2026, 12, 5, 10, 30));
+        respondida.setIdPersonalRevisor(ID_PERSONAL);
+        when(solicitudRepository.recientes()).thenReturn(List.of(respondida));
+        when(personalRepository.findByIdPersonalAdministrativoIn(Set.of(ID_PERSONAL))).thenReturn(List.of(personal));
+
+        SolicitudAdminResponse solicitud = servicio.solicitudes(sesion, null).get(0);
+
+        assertEquals("2026-12-05T10:30", solicitud.fechaRespuesta());
+        assertEquals("Ana Quispe", solicitud.revisor());
+        assertEquals("Hoja de referencia lista.", solicitud.respuestaAdmin());
+    }
+
+    @Test
+    void otroRolNoVeLasSolicitudes() {
+        UsuarioSesion doctorSesion = new UsuarioSesion(20, UsuarioSesion.DOCTOR);
+
+        exigeError(HttpStatus.FORBIDDEN, () -> servicio.solicitudes(doctorSesion, null));
+
+        verifyNoInteractions(solicitudRepository);
     }
 
     @Test
@@ -182,6 +247,8 @@ class AdminServiceTest {
         assertTrue(respuesta.detalle().startsWith("Cambio solicitado: "));
         assertNotNull(solicitud.getFechaRespuesta());
         assertEquals(ID_PERSONAL, solicitud.getIdPersonalRevisor());
+        assertNotNull(respuesta.fechaRespuesta());
+        assertEquals("Ana Quispe", respuesta.revisor());
         verify(notificacionService).crear(eq(paciente.getUsuario()), eq(Notificacion.SOLICITUD),
                 eq("Tu cita necesita un nuevo horario"), contains("nuevo horario"));
         verify(notificacionService).crear(eq(doctor.getUsuario()), eq(Notificacion.SOLICITUD),

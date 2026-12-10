@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { rutasAdmin, responderSolicitud } from "@/lib/api/admin"
+import { esClaveDeSolicitudes, rutasAdmin, responderSolicitud } from "@/lib/api/admin"
 import { mensajeDeError } from "@/lib/api/http"
 import { RUTA_NOTIFICACIONES } from "@/lib/api/notificaciones"
 import type { ResponderSolicitudRequest, SolicitudAdmin } from "@/lib/api/types"
@@ -58,7 +58,7 @@ export function ResponderSolicitudDialog({ respuesta, onCerrar }: { respuesta: R
             : "Solicitud rechazada. Avisamos al doctor con tu motivo."
         )
         await Promise.all([
-          mutate(rutasAdmin.solicitudes),
+          mutate(esClaveDeSolicitudes),
           mutate(rutasAdmin.resumen),
           mutate(RUTA_NOTIFICACIONES),
         ])

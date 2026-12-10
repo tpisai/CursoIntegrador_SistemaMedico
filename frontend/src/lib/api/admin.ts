@@ -9,7 +9,6 @@ import type {
   CrearHorariosResponse,
   ResponderSolicitudRequest,
   SolicitudAdmin,
-  TicketRecepcion,
   ReporteIntegralCitas,
 } from "./types"
 
@@ -98,14 +97,6 @@ export function crearHorarios(datos: CrearHorariosRequest) {
 
 export function crearDoctor(datos: CrearDoctorRequest) {
   return request<void>("POST", "/admin/doctores", datos)
-}
-
-export function consultarTicket(numeroTicket: string) {
-  return request<TicketRecepcion>("GET", `/admin/tickets/${encodeURIComponent(numeroTicket)}`)
-}
-
-export function validarTicket(numeroTicket: string) {
-  return request<TicketRecepcion>("POST", `/admin/tickets/${encodeURIComponent(numeroTicket)}/validacion`)
 }
 
 export function crearCampania(datos: CrearCampaniaRequest) {

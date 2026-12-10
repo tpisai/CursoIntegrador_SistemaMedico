@@ -2,7 +2,7 @@
 // Los estados replican los CHECK de sql/citas_salud.sql; las fechas viajan como
 // "YYYY-MM-DD" y las horas como "HH:mm".
 
-export type Rol = "PACIENTE" | "DOCTOR" | "ADMISION" | "ADMINISTRADOR"
+export type Rol = "PACIENTE" | "DOCTOR" | "ADMISION" | "ADMINISTRADOR" | "TRIAJE"
 
 export interface Usuario {
   idUsuario: number
@@ -423,7 +423,7 @@ export interface CrearHorariosResponse {
   consultorio: string
 }
 
-// RF-12: validación del ticket en recepción.
+// RF-12: validación del ticket en triaje.
 export type ResultadoTicket = "VALIDO" | "YA_VALIDADO" | "OTRO_DIA" | "NO_ACTIVA"
 
 export interface TicketRecepcion {
@@ -438,7 +438,7 @@ export interface TicketRecepcion {
   horaInicio: string
   consultorio: string
   resultado: ResultadoTicket
-  // Indicación para recepción, ya en texto.
+  // Indicación para triaje, ya en texto.
   mensaje: string
   // "YYYY-MM-DDTHH:mm:ss"; null si aún no se valida.
   validadoEn: string | null
@@ -636,4 +636,93 @@ export interface CrearAnuncioDatos {
   fechaInicio: string
   fechaFin: string
   imagen: File
+}
+
+// --- Triaje: llegada del paciente y signos vitales ---
+
+/** En qué punto del día está el paciente: llega, pasa por triaje y después a la consulta. */
+export type EtapaTriaje = "POR_LLEGAR" | "EN_ESPERA" | "CON_TRIAJE" | "ATENDIDO" | "NO_ASISTIO"
+
+export interface PacienteDelDia {
+  idCita: number
+  numeroTicket: string
+  horaInicio: string
+  estadoCita: EstadoCita
+  // "Luis Ramírez H."
+  paciente: string
+  dniPaciente: string
+  especialidad: string
+  doctor: string
+  consultorio: string
+  // "HH:mm" en que se validó el ticket; null si aún no llega.
+  llegada: string | null
+  // "HH:mm" del triaje de hoy; null si aún no lo tiene.
+  triaje: string | null
+  etapa: EtapaTriaje
+}
+
+export type MedidaTriaje =
+  | "peso"
+  | "talla"
+  | "presionArterial"
+  | "frecuenciaCardiaca"
+  | "temperatura"
+  | "saturacionOxigeno"
+
+export interface ValorMedido {
+  // "62.5", "120/80"; null si nunca se registró.
+  valor: string | null
+  // "YYYY-MM-DDTHH:mm:ss" del triaje en que se tomó de verdad.
+  medidaEl: string | null
+  // El triaje copió el valor del anterior en vez de medirlo.
+  mantenida: boolean
+}
+
+export type SignosVitales = Record<MedidaTriaje, ValorMedido> & {
+  idTriaje: number
+  // "YYYY-MM-DDTHH:mm:ss" del triaje.
+  fecha: string
+  // Índice de masa corporal; null si falta el peso o la talla.
+  imc: string | null
+  observaciones: string | null
+}
+
+export interface PacienteTriaje {
+  nombreCompleto: string
+  dni: string
+  edad: number | null
+  sexo: string | null
+  numeroHistoria: string | null
+  alergias: string | null
+}
+
+export interface DetalleTriaje {
+  idCita: number
+  numeroTicket: string
+  fecha: string
+  horaInicio: string
+  estadoCita: EstadoCita
+  especialidad: string
+  doctor: string
+  consultorio: string
+  paciente: PacienteTriaje
+  llegada: string | null
+  puedeRegistrar: boolean
+  // Por qué aún no se puede registrar el triaje; null si se puede.
+  motivo: string | null
+  ultimo: SignosVitales | null
+  // Hasta cinco triajes, del más reciente al más antiguo.
+  anteriores: SignosVitales[]
+}
+
+// Cada medida va con su valor o en mantener (se copia del triaje anterior).
+export interface RegistrarTriajeRequest {
+  peso?: number
+  talla?: number
+  presionArterial?: string
+  frecuenciaCardiaca?: number
+  temperatura?: number
+  saturacionOxigeno?: number
+  mantener: MedidaTriaje[]
+  observaciones?: string
 }

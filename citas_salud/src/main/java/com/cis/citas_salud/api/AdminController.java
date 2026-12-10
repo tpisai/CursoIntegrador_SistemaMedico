@@ -4,6 +4,7 @@ import com.cis.citas_salud.api.dto.AdminDto.CampaniaAdminResponse;
 import com.cis.citas_salud.api.dto.AnuncioDto.AnuncioAdminResponse;
 import com.cis.citas_salud.api.dto.AnuncioDto.CrearAnuncioRequest;
 import com.cis.citas_salud.api.dto.AdminDto.CrearCampaniaRequest;
+import com.cis.citas_salud.api.dto.AdminDto.CrearDoctorRequest;
 import com.cis.citas_salud.api.dto.AdminDto.CrearHorariosRequest;
 import com.cis.citas_salud.api.dto.AdminDto.CrearHorariosResponse;
 import com.cis.citas_salud.api.dto.AdminDto.ReporteOcupacionResponse;
@@ -17,6 +18,7 @@ import com.cis.citas_salud.api.dto.ReportePrescripcionDto;
 import com.cis.citas_salud.api.seguridad.UsuarioSesion;
 import com.cis.citas_salud.service.AdminService;
 import com.cis.citas_salud.service.AnuncioService;
+import com.cis.citas_salud.service.AuthService;
 import com.cis.citas_salud.service.CampaniaService;
 import com.cis.citas_salud.service.RecepcionService;
 import com.cis.citas_salud.service.ReporteClinicoService;
@@ -55,13 +57,15 @@ public class AdminController {
     private final ReporteClinicoService reporteClinicoService;
     private final AnuncioService anuncioService;
     private final ReportePrescripcionService reportePrescripcionService;
+    private final AuthService authService;
 
     public AdminController(AdminService adminService, CampaniaService campaniaService,
                            RecepcionService recepcionService, ReporteService reporteService,
                            ReporteClinicoService reporteClinicoService,
                            ReporteIntegralCitasService reporteIntegralCitasService,
                            AnuncioService anuncioService,
-                           ReportePrescripcionService reportePrescripcionService) {
+                           ReportePrescripcionService reportePrescripcionService,
+                           AuthService authService) {
         this.adminService = adminService;
         this.campaniaService = campaniaService;
         this.recepcionService = recepcionService;
@@ -70,6 +74,7 @@ public class AdminController {
         this.reporteIntegralCitasService = reporteIntegralCitasService;
         this.anuncioService = anuncioService;
         this.reportePrescripcionService = reportePrescripcionService;
+        this.authService = authService;
     }
 
     @GetMapping("/resumen")
@@ -171,6 +176,13 @@ public class AdminController {
     public SolicitudAdminResponse responder(UsuarioSesion sesion, @PathVariable("id") Integer idSolicitud,
                                             @Valid @RequestBody ResponderSolicitudRequest datos) {
         return adminService.responder(sesion, idSolicitud, datos);
+    }
+
+    @PostMapping("/doctores")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void crearDoctor(UsuarioSesion sesion, @Valid @RequestBody CrearDoctorRequest datos) {
+        adminService.validarPersonal(sesion);
+        authService.registrarDoctorDesdeAdministracion(datos);
     }
 
     @PostMapping("/horarios")

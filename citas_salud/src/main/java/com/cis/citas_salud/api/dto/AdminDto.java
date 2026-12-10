@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -112,6 +114,17 @@ public final class AdminDto {
     public record ResponderSolicitudRequest(
             @NotNull(message = "Elige si apruebas o rechazas la solicitud.") Decision decision,
             @Size(max = 500, message = "La respuesta es demasiado larga.") String respuesta) {
+    }
+
+    // RF-14: el personal administrativo crea cuentas de doctor.
+    public record CrearDoctorRequest(
+            @NotBlank(message = "Ingresa los nombres.") @Size(max = 100, message = "Los nombres son demasiado largos.") String nombres,
+            @NotBlank(message = "Ingresa los apellidos.") @Size(max = 100, message = "Los apellidos son demasiado largos.") String apellidos,
+            @NotBlank(message = "Ingresa el DNI.") @Pattern(regexp = "\\d{8}", message = "El DNI debe tener 8 dígitos.") String dni,
+            @NotBlank(message = "Ingresa el correo.") @Email(message = "Ingresa un correo electrónico válido.") @Size(max = 150) String correo,
+            @NotBlank(message = "Ingresa el PIN.") @Pattern(regexp = "\\d{6}", message = "El PIN debe tener 6 dígitos numéricos.") String pin,
+            @NotNull(message = "Elige la especialidad.") Integer idEspecialidad,
+            @NotBlank(message = "Ingresa el número de CMP.") @Pattern(regexp = "\\d{5,6}", message = "El CMP debe tener 5 o 6 dígitos.") String cmp) {
     }
 
     // RF-13: el personal define los turnos de un doctor para un día.

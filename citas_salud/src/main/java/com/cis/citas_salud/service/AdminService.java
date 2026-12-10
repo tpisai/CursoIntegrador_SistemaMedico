@@ -187,6 +187,10 @@ public class AdminService {
                 doctor.getUsuario().getNombreCorto(), consultorio.getUbicacion());
     }
 
+    public void validarPersonal(UsuarioSesion sesion) {
+        personal(sesion);
+    }
+
     PersonalAdministrativo personal(UsuarioSesion sesion) {
         sesion.exigirRol(UsuarioSesion.ADMINISTRADOR);
         return personalRepository.findByUsuario_IdUsuario(sesion.idUsuario())

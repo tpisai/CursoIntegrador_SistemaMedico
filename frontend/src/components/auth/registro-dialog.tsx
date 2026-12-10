@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { CircleAlertIcon, StethoscopeIcon, UserRoundIcon } from "lucide-react"
+import { CircleAlertIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -14,27 +14,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { useEspecialidades } from "@/hooks/use-citas"
 import { registrarCuenta } from "@/lib/api/auth"
 import { mensajeDeError } from "@/lib/api/http"
-import type { Sesion, TipoCuenta } from "@/lib/api/types"
+import type { Sesion } from "@/lib/api/types"
 import { primerNombre } from "@/lib/format"
 import { type ErroresDeCampo, erroresPorCampo, registroSchema, soloDigitos } from "@/lib/validation"
 
 type DatosRegistro = {
-  tipoCuenta: TipoCuenta
   nombres: string
   apellidos: string
   dni: string
@@ -42,12 +31,9 @@ type DatosRegistro = {
   pin: string
   confirmarPin: string
   terminosAceptados: boolean
-  idEspecialidad?: number
-  cmp: string
 }
 
 const VACIO: DatosRegistro = {
-  tipoCuenta: "PACIENTE",
   nombres: "",
   apellidos: "",
   dni: "",
@@ -55,10 +41,9 @@ const VACIO: DatosRegistro = {
   pin: "",
   confirmarPin: "",
   terminosAceptados: false,
-  cmp: "",
 }
 
-// Modal M1 del prototipo, ampliado para crear cuentas de paciente o de doctor.
+// Modal de creación de cuentas públicas; siempre crea cuentas de paciente.
 export function RegistroDialog({
   open,
   onOpenChange,
@@ -72,8 +57,6 @@ export function RegistroDialog({
   const [errores, setErrores] = useState<ErroresDeCampo<DatosRegistro>>({})
   const [errorApi, setErrorApi] = useState<string | null>(null)
   const [enviando, startTransition] = useTransition()
-  const especialidades = useEspecialidades()
-  const esDoctor = datos.tipoCuenta === "DOCTOR"
 
   function actualizar<K extends keyof DatosRegistro>(campo: K, valor: DatosRegistro[K]) {
     setDatos((d) => ({ ...d, [campo]: valor }))
@@ -81,15 +64,15 @@ export function RegistroDialog({
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const resultado = registroSchema.safeParse(datos)
+    const resultado = registroSchema.safeParse({ ...datos, tipoCuenta: "PACIENTE" })
     if (!resultado.success) {
       setErrores(erroresPorCampo(resultado.error))
       return
     }
     setErrores({})
     setErrorApi(null)
-    const { confirmarPin: _, idEspecialidad, cmp, ...comunes } = resultado.data
-    const registro = esDoctor ? { ...comunes, idEspecialidad, cmp } : comunes
+    const { confirmarPin: _, tipoCuenta: tipoPaciente, ...comunes } = resultado.data
+    const registro = { ...comunes, tipoCuenta: tipoPaciente }
     startTransition(async () => {
       try {
         const sesion = await registrarCuenta(registro)
@@ -109,37 +92,12 @@ export function RegistroDialog({
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">Crear cuenta</DialogTitle>
           <DialogDescription>
-            {esDoctor
-              ? "Crea tu cuenta de personal médico. Necesitas tu número de colegiatura (CMP)."
-              : "Regístrate con tu DNI y tus datos personales."}
+            Regístrate con tu DNI y tus datos personales.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={onSubmit} noValidate>
           <FieldGroup className="gap-4">
-            <Field>
-              <FieldTitle id="reg-tipo">Tipo de cuenta</FieldTitle>
-              <ToggleGroup
-                type="single"
-                variant="slot"
-                size="lg"
-                spacing={2}
-                aria-labelledby="reg-tipo"
-                className="grid w-full grid-cols-2"
-                value={datos.tipoCuenta}
-                onValueChange={(valor) => valor && actualizar("tipoCuenta", valor as TipoCuenta)}
-              >
-                <ToggleGroupItem value="PACIENTE" className="w-full">
-                  <UserRoundIcon data-icon="inline-start" />
-                  Paciente
-                </ToggleGroupItem>
-                <ToggleGroupItem value="DOCTOR" className="w-full">
-                  <StethoscopeIcon data-icon="inline-start" />
-                  Doctor
-                </ToggleGroupItem>
-              </ToggleGroup>
-            </Field>
-
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={!!errores.nombres}>
                 <FieldLabel htmlFor="reg-nombres">Nombres</FieldLabel>
@@ -199,51 +157,6 @@ export function RegistroDialog({
               <FieldError>{errores.correo}</FieldError>
             </Field>
 
-            {esDoctor ? (
-              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_140px]">
-                <Field data-invalid={!!errores.idEspecialidad}>
-                  <FieldLabel htmlFor="reg-especialidad">Especialidad</FieldLabel>
-                  <Select
-                    value={datos.idEspecialidad ? String(datos.idEspecialidad) : ""}
-                    onValueChange={(valor) => actualizar("idEspecialidad", Number(valor))}
-                    disabled={!especialidades.data?.length}
-                  >
-                    <SelectTrigger
-                      id="reg-especialidad"
-                      size="lg"
-                      className="w-full"
-                      aria-invalid={!!errores.idEspecialidad}
-                    >
-                      <SelectValue placeholder={especialidades.data ? "Elige una" : "Cargando…"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {especialidades.data?.map((e) => (
-                          <SelectItem key={e.idEspecialidad} value={String(e.idEspecialidad)}>
-                            {e.nombre}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  <FieldError>{errores.idEspecialidad}</FieldError>
-                </Field>
-                <Field data-invalid={!!errores.cmp}>
-                  <FieldLabel htmlFor="reg-cmp">N.° de CMP</FieldLabel>
-                  <Input
-                    id="reg-cmp"
-                    inputMode="numeric"
-                    placeholder="Ej. 045812"
-                    className="h-11"
-                    value={datos.cmp}
-                    aria-invalid={!!errores.cmp}
-                    onChange={(e) => actualizar("cmp", soloDigitos(e.target.value, 6))}
-                  />
-                  <FieldError>{errores.cmp}</FieldError>
-                </Field>
-              </div>
-            ) : null}
-
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={!!errores.pin}>
                 <FieldLabel htmlFor="reg-pin">PIN (6 dígitos)</FieldLabel>
@@ -302,7 +215,7 @@ export function RegistroDialog({
 
             <Button type="submit" size="xl" className="w-full" disabled={enviando}>
               {enviando ? <Spinner data-icon="inline-start" /> : null}
-              {esDoctor ? "Crear cuenta de doctor" : "Crear cuenta"}
+              Crear cuenta
             </Button>
           </FieldGroup>
         </form>

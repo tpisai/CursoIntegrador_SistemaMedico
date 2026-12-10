@@ -1,6 +1,7 @@
 package com.cis.citas_salud.service;
 
 import com.cis.citas_salud.api.ApiException;
+import com.cis.citas_salud.api.dto.AdminDto.CrearDoctorRequest;
 import com.cis.citas_salud.api.dto.AuthDto.LoginRequest;
 import com.cis.citas_salud.api.dto.AuthDto.RegistroRequest;
 import com.cis.citas_salud.api.dto.AuthDto.SesionResponse;
@@ -137,6 +138,19 @@ public class AuthService {
                         ? "Tu cuenta de doctor está lista. En tu panel verás las citas que te asignen."
                         : "Desde aquí puedes reservar tus citas, ver tu ticket de atención y descargar tus documentos médicos.");
         return sesionPara(usuario);
+    }
+
+    public void registrarDoctorDesdeAdministracion(CrearDoctorRequest datos) {
+        registrar(new RegistroRequest(
+                TipoCuenta.DOCTOR,
+                datos.nombres(),
+                datos.apellidos(),
+                datos.dni(),
+                datos.correo(),
+                datos.pin(),
+                true,
+                datos.idEspecialidad(),
+                datos.cmp()));
     }
 
     private void registrarPaciente(Usuario usuario) {

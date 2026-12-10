@@ -4,6 +4,7 @@ import type {
   CampaniaAdmin,
   CrearAnuncioDatos,
   CrearCampaniaRequest,
+  CrearDoctorRequest,
   CrearHorariosRequest,
   CrearHorariosResponse,
   ResponderSolicitudRequest,
@@ -87,6 +88,10 @@ export function responderSolicitud(idSolicitud: number, datos: ResponderSolicitu
 
 export function crearHorarios(datos: CrearHorariosRequest) {
   return request<CrearHorariosResponse>("POST", "/admin/horarios", datos)
+}
+
+export function crearDoctor(datos: CrearDoctorRequest) {
+  return request<void>("POST", "/admin/doctores", datos)
 }
 
 export function consultarTicket(numeroTicket: string) {

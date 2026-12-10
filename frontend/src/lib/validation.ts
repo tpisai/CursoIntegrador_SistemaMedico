@@ -10,7 +10,7 @@ export const loginSchema = z.object({ dni, pin })
 
 export const registroSchema = z
   .object({
-    tipoCuenta: z.enum(["PACIENTE", "DOCTOR"]),
+    tipoCuenta: z.literal("PACIENTE"),
     nombres: nombre("nombres"),
     apellidos: nombre("apellidos"),
     dni,
@@ -20,20 +20,10 @@ export const registroSchema = z
     terminosAceptados: z.literal(true, {
       error: "Debes aceptar los términos y condiciones para continuar.",
     }),
-    idEspecialidad: z.number().optional(),
-    cmp: z.string().trim().optional(),
   })
-  .superRefine((datos, ctx) => {
-    if (datos.pin !== datos.confirmarPin) {
-      ctx.addIssue({ code: "custom", path: ["confirmarPin"], message: "Los PIN no coinciden." })
-    }
-    if (datos.tipoCuenta !== "DOCTOR") return
-    if (!datos.idEspecialidad) {
-      ctx.addIssue({ code: "custom", path: ["idEspecialidad"], message: "Elige tu especialidad." })
-    }
-    if (!datos.cmp || !/^\d{5,6}$/.test(datos.cmp)) {
-      ctx.addIssue({ code: "custom", path: ["cmp"], message: "El CMP debe tener 5 o 6 dígitos." })
-    }
+  .refine((datos) => datos.pin === datos.confirmarPin, {
+    path: ["confirmarPin"],
+    message: "Los PIN no coinciden.",
   })
 
 export const recuperarPinSchema = z.object({ correo })

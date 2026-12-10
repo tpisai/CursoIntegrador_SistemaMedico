@@ -5,7 +5,7 @@ export function iniciarSesion(datos: LoginRequest) {
   return request<Sesion>("POST", "/auth/login", datos)
 }
 
-/** Crea una cuenta de paciente o de doctor según datos.tipoCuenta. */
+/** Crea una cuenta pública de paciente. */
 export function registrarCuenta(datos: RegistroRequest) {
   return request<Sesion>("POST", "/auth/registro", datos)
 }

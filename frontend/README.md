@@ -75,8 +75,8 @@ falta configurar CORS. Si el backend corre en otra dirección, define `BACKEND_U
 | Administración | `44556677` | `445566` | Andrea Meza Cárdenas (Jefe de admisión)   |
 
 Los otros doctores (`87654322` a `87654326`) usan el PIN `654321`, y los otros pacientes el `123456`.
-Desde el login también se pueden crear cuentas nuevas de paciente o de doctor. Las cuentas de
-administración y de triaje solo se crean en la base de datos.
+Desde el login solo se crean cuentas de paciente. Las de doctor las crea administración en
+`/admin/personal`, y las de administración y de triaje solo se crean en la base de datos.
 
 Los profesionales del cartel "Programación del día" del CMI Miguel Grau están en
 `sql/05_profesionales_cmi.sql`, con DNI del `87654327` al `87654342` y PIN `654321`. Sus nombres vienen del
@@ -99,6 +99,7 @@ consultorio, así que no aparece en la reserva en línea.
 | `/triaje`                | Triaje: validación del ticket, pacientes del día y signos vitales | RF-12 |
 | `/admin`                 | 04 · Panel de Administración: indicadores, solicitudes pendientes, horarios | RF-13, RF-17, RF-18 |
 | `/admin/solicitudes`     | Historial de solicitudes del personal médico: filtros por estado y tipo, búsqueda y respuesta | RF-17, RF-18 |
+| `/admin/personal`        | Personal médico: alta de cuentas de doctor con especialidad y CMP | RF-04 |
 | `/admin/comunicacion`    | 05 · Comunicación y Campañas (lado administración)   | RF-19, RF-20         |
 | `/admin/reportes`        | Reportes de control con menú lateral; abre el primero (`/admin/reportes/citas`) | EDT 4.8 |
 | `/admin/reportes/citas`  | Citas y ausentismo, con filtros por especialidad, doctor y estado | EDT 4.8 |
@@ -256,7 +257,7 @@ src/
   app/                  Rutas (App Router): /login, /paciente/*, /doctor/*, /triaje, /admin/*
   components/
     ui/                 Componentes de shadcn/ui (se agregan con `npx shadcn@latest add`)
-    auth/               Login, registro (paciente o doctor) y recuperación de PIN
+    auth/               Login, registro de pacientes y recuperación de PIN
     citas/              Reserva, calendario, horarios, mis citas, historial, ticket
     doctor/             Agenda por rango de fechas, cambio de fecha, derivación y solicitudes
     consulta/           Página de consulta: ficha, signos vitales, receta, reporte de exámenes e historia clínica

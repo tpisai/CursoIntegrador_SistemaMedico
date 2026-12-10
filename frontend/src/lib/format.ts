@@ -65,6 +65,12 @@ export function formatFecha(fecha: string): string {
   return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`
 }
 
+/** "5 dic 2026 · 10:30". Recibe "YYYY-MM-DDTHH:mm" o "YYYY-MM-DDTHH:mm:ss" en hora local. */
+export function formatMomento(fechaHora: string): string {
+  const [fecha, hora] = fechaHora.split("T")
+  return hora ? `${formatFecha(fecha)} · ${hora.slice(0, 5)}` : formatFecha(fecha)
+}
+
 /** "Septiembre 2026" */
 export function formatMesAnio(date: Date): string {
   return `${MESES_LARGOS[date.getMonth()]} ${date.getFullYear()}`

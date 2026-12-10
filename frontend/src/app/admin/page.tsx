@@ -80,8 +80,8 @@ export default function PanelAdminPage() {
           <TituloSeccion
             id="titulo-solicitudes"
             Icono={ClipboardListIcon}
-            titulo="Solicitudes del personal médico"
-            texto="Cambios de fecha y derivaciones que esperan tu respuesta."
+            titulo="Solicitudes por responder"
+            texto="Solo las pendientes. Las ya respondidas están en el historial de Solicitudes."
           />
           <SolicitudesAdminCard tipo="CAMBIO_HORARIO" />
           <SolicitudesAdminCard tipo="DERIVACION" />

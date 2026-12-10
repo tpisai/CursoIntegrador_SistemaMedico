@@ -393,6 +393,10 @@ export interface SolicitudAdmin {
   detalle: string | null
   motivo: string
   respuestaAdmin: string | null
+  // "YYYY-MM-DDTHH:mm:ss" de la respuesta; null mientras está pendiente.
+  fechaRespuesta: string | null
+  // "Andrea Meza": quién respondió; null mientras está pendiente.
+  revisor: string | null
   idAtencion: number | null
 }
 

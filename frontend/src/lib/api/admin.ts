@@ -16,7 +16,9 @@ import type {
 // Rutas GET usadas como claves de SWR (ver src/hooks/use-admin.ts).
 export const rutasAdmin = {
   resumen: "/admin/resumen",
+  // Historial completo (página Solicitudes) y solo las pendientes (panel de inicio).
   solicitudes: "/admin/solicitudes",
+  solicitudesPendientes: "/admin/solicitudes?estado=PENDIENTE",
   campanias: "/admin/campanias",
   anuncios: "/admin/anuncios",
   filtrosReporte: "/admin/reportes/filtros",
@@ -31,6 +33,10 @@ export const rutasAdmin = {
   reportePrescripcion: (desde: string, hasta: string, idEspecialidad?: number, idDoctor?: number) =>
     `/admin/reportes/prescripcion?${parametrosPrescripcion(desde, hasta, idEspecialidad, idDoctor)}`,
 }
+
+/** Al responder una solicitud se actualizan juntas las dos listas: la de pendientes y el historial. */
+export const esClaveDeSolicitudes = (clave: unknown) =>
+  typeof clave === "string" && clave.startsWith(rutasAdmin.solicitudes)
 
 function parametrosPrescripcion(desde: string, hasta: string, idEspecialidad?: number, idDoctor?: number) {
   const params = new URLSearchParams({ desde, hasta })

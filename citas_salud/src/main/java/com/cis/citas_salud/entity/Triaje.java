@@ -46,6 +46,11 @@ public class Triaje {
     @Column(columnDefinition = "TEXT")
     private String observaciones;
 
+    // Medidas copiadas del triaje anterior en vez de tomarse de nuevo, con el nombre de su columna:
+    // "peso,talla". null si todas se midieron (sql/12_triaje.sql).
+    @Column(name = "valores_mantenidos", length = 120)
+    private String valoresMantenidos;
+
     @PrePersist
     public void prePersist() {
         if (fechaTriaje == null) {

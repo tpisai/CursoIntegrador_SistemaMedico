@@ -1,27 +1,31 @@
 package com.cis.citas_salud.service;
 
 import com.cis.citas_salud.api.ApiException;
-import com.cis.citas_salud.api.dto.AdminDto.ResultadoTicket;
-import com.cis.citas_salud.api.dto.AdminDto.TicketResponse;
+import com.cis.citas_salud.api.dto.TriajeDto.ResultadoTicket;
+import com.cis.citas_salud.api.dto.TriajeDto.TicketResponse;
 import com.cis.citas_salud.api.seguridad.UsuarioSesion;
 import com.cis.citas_salud.entity.Auditoria;
 import com.cis.citas_salud.entity.Cita;
 import com.cis.citas_salud.entity.Horario;
 import com.cis.citas_salud.entity.Notificacion;
-import com.cis.citas_salud.entity.PersonalAdministrativo;
+import com.cis.citas_salud.entity.Usuario;
 import com.cis.citas_salud.repository.AuditoriaRepository;
 import com.cis.citas_salud.repository.CitaRepository;
+import com.cis.citas_salud.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
- * Módulo de recepción (RF-12): el personal busca el ticket que presenta el paciente y registra su llegada.
+ * Recepción (RF-12): el personal de triaje busca el ticket que presenta el paciente y registra su llegada.
  * La validación queda en la tabla auditoria, así no cambia el estado de la cita que usa el doctor.
  */
 @Service
@@ -31,14 +35,14 @@ public class RecepcionService {
     // "A-0154", "a-154", "A0154" o solo "154".
     private static final Pattern TICKET = Pattern.compile("^(?:A-?)?(\\d{1,9})$");
 
-    private final AdminService adminService;
+    private final UsuarioRepository usuarioRepository;
     private final CitaRepository citaRepository;
     private final AuditoriaRepository auditoriaRepository;
     private final NotificacionService notificacionService;
 
-    public RecepcionService(AdminService adminService, CitaRepository citaRepository,
+    public RecepcionService(UsuarioRepository usuarioRepository, CitaRepository citaRepository,
                             AuditoriaRepository auditoriaRepository, NotificacionService notificacionService) {
-        this.adminService = adminService;
+        this.usuarioRepository = usuarioRepository;
         this.citaRepository = citaRepository;
         this.auditoriaRepository = auditoriaRepository;
         this.notificacionService = notificacionService;
@@ -46,13 +50,13 @@ public class RecepcionService {
 
     @Transactional(readOnly = true)
     public TicketResponse consultar(UsuarioSesion sesion, String numeroTicket) {
-        adminService.personal(sesion);
+        personal(sesion);
         Cita cita = buscar(numeroTicket);
         return respuesta(cita, validacion(cita));
     }
 
     public TicketResponse validar(UsuarioSesion sesion, String numeroTicket) {
-        PersonalAdministrativo admin = adminService.personal(sesion);
+        Usuario enfermera = personal(sesion);
         Cita cita = buscar(numeroTicket);
         Optional<Auditoria> previa = validacion(cita);
         ResultadoTicket resultado = resultado(cita, previa);
@@ -62,14 +66,35 @@ public class RecepcionService {
 
         Horario h = cita.getHorario();
         String paciente = Formato.nombrePaciente(cita.getPaciente().getUsuario());
-        Auditoria registro = auditoriaRepository.save(new Auditoria(admin.getUsuario(), Auditoria.VALIDAR_TICKET,
+        Auditoria registro = auditoriaRepository.save(new Auditoria(enfermera, Auditoria.VALIDAR_TICKET,
                 Auditoria.ENTIDAD_CITA, cita.getIdCita(),
-                "Ticket " + cita.getNumeroTicket() + " validado en recepción para " + paciente + "."));
+                "Ticket " + cita.getNumeroTicket() + " validado en triaje para " + paciente + "."));
         notificacionService.crear(h.getDoctor().getUsuario(), Notificacion.CITA,
-                "Paciente en recepción · " + cita.getNumeroTicket(),
-                paciente + " llegó para su cita de las " + Formato.hora(h.getHoraInicio()) + ". Recepción lo envió a "
-                        + h.getConsultorio().getUbicacion() + ".");
+                "Paciente en triaje · " + cita.getNumeroTicket(),
+                paciente + " llegó para su cita de las " + Formato.hora(h.getHoraInicio())
+                        + " y pasa a triaje antes de ir a " + h.getConsultorio().getUbicacion() + ".");
         return respuesta(cita, Optional.of(registro));
+    }
+
+    /** Personal de triaje activo: es quien recibe al paciente (RF-12). */
+    Usuario personal(UsuarioSesion sesion) {
+        sesion.exigirRol(UsuarioSesion.TRIAJE);
+        return usuarioRepository.findById(sesion.idUsuario())
+                .filter(u -> "ACTIVO".equals(u.getEstado()))
+                .orElseThrow(() -> ApiException.prohibido("Tu cuenta de triaje no está activa."));
+    }
+
+    /** Hora en que el paciente presentó su ticket el día de la cita; vacío si aún no llega. */
+    Optional<LocalDateTime> llegada(Cita cita) {
+        return validacion(cita).map(Auditoria::getFecha);
+    }
+
+    /** Llegadas registradas en un día, por id de cita. */
+    Map<Integer, LocalDateTime> llegadas(List<Cita> citas, LocalDate dia) {
+        List<Integer> ids = citas.stream().map(Cita::getIdCita).toList();
+        return auditoriaRepository.ultimasEntre(Auditoria.VALIDAR_TICKET, Auditoria.ENTIDAD_CITA, ids,
+                        dia.atStartOfDay(), dia.plusDays(1).atStartOfDay()).stream()
+                .collect(Collectors.toMap(f -> (Integer) f[0], f -> (LocalDateTime) f[1]));
     }
 
     private Cita buscar(String numeroTicket) {
@@ -100,7 +125,8 @@ public class RecepcionService {
     private static String mensaje(Cita cita, ResultadoTicket resultado, Optional<Auditoria> previa) {
         Horario h = cita.getHorario();
         return switch (resultado) {
-            case VALIDO -> "Ticket válido. Indica al paciente que se acerque a " + h.getConsultorio().getUbicacion() + ".";
+            case VALIDO -> "Ticket válido. Registra la llegada y toma el triaje; después el paciente pasa a "
+                    + h.getConsultorio().getUbicacion() + ".";
             case YA_VALIDADO -> "Este ticket ya fue validado a las "
                     + previa.map(a -> Formato.hora(a.getFecha().toLocalTime())).orElse("-") + ".";
             case OTRO_DIA -> "No le corresponde el turno: la cita es para el "

@@ -59,7 +59,7 @@ export function TicketCitaDialog({
             <DialogDescription>
               {ticket.recienReservada
                 ? "Tu cupo quedó bloqueado. Confirma tu asistencia en Mis citas."
-                : "Presenta este número en recepción para validar tu cita."}
+                : "Presenta este número en triaje para validar tu cita."}
             </DialogDescription>
           </DialogHeader>
 

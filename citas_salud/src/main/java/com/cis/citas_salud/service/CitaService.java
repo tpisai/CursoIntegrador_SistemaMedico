@@ -83,7 +83,7 @@ public class CitaService {
         notificacionService.crear(paciente.getUsuario(), Notificacion.CITA,
                 "Cita reservada · " + cita.getNumeroTicket(),
                 especialidad + " con " + detalle.getHorario().getDoctor().getUsuario().getNombreCorto() + " el " + cuando
-                        + " en " + horario.getConsultorio().getUbicacion() + ". Confirma tu asistencia en Mis citas y presenta tu ticket en recepción.");
+                        + " en " + horario.getConsultorio().getUbicacion() + ". Confirma tu asistencia en Mis citas y presenta tu ticket en triaje.");
         notificacionService.crear(detalle.getHorario().getDoctor().getUsuario(), Notificacion.CITA,
                 "Nueva cita asignada",
                 Formato.nombrePaciente(paciente.getUsuario()) + " reservó una cita para el " + cuando + ".");
@@ -153,7 +153,7 @@ public class CitaService {
                 "Fecha y hora: " + Formato.diaHora(h.getFecha(), h.getHoraInicio()),
                 "Ubicación: " + h.getConsultorio().getUbicacion(),
                 "",
-                "Presenta este número en recepción para validar tu cita."));
+                "Presenta este número en triaje para validar tu cita."));
         return new Archivo("ticket-" + cita.getNumeroTicket() + ".pdf", "application/pdf", pdf);
     }
 

@@ -1,8 +1,16 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { CircleAlertIcon, CircleCheckIcon, SearchIcon, TicketCheckIcon, TriangleAlertIcon } from "lucide-react"
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  HeartPulseIcon,
+  SearchIcon,
+  TicketCheckIcon,
+  TriangleAlertIcon,
+} from "lucide-react"
 import { toast } from "sonner"
+import { useSWRConfig } from "swr"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -11,8 +19,8 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { EstadoCitaBadge } from "@/components/citas/estado-cita-badge"
-import { consultarTicket, validarTicket } from "@/lib/api/admin"
 import { mensajeDeError } from "@/lib/api/http"
+import { consultarTicket, esClaveDeTriaje, validarTicket } from "@/lib/api/triaje"
 import type { ResultadoTicket, TicketRecepcion } from "@/lib/api/types"
 import { formatDiaHora } from "@/lib/format"
 
@@ -23,12 +31,15 @@ const AVISOS: Record<ResultadoTicket, { titulo: string; variant: "brand" | "warn
   NO_ACTIVA: { titulo: "Cita no vigente", variant: "destructive" },
 }
 
-// Módulo de recepción (RF-12): se busca el número que presenta el paciente y se registra su llegada.
-export function ValidarTicketCard() {
+// RF-12: triaje busca el número que presenta el paciente, registra su llegada y después le toma el triaje.
+export function ValidarTicketCard({ onTomarTriaje }: { onTomarTriaje: (idCita: number) => void }) {
+  const { mutate } = useSWRConfig()
   const [numero, setNumero] = useState("")
   const [errorCampo, setErrorCampo] = useState<string | null>(null)
   const [errorApi, setErrorApi] = useState<string | null>(null)
   const [ticket, setTicket] = useState<TicketRecepcion | null>(null)
+  // La llegada se registró recién desde esta tarjeta (no en una visita anterior).
+  const [recien, setRecien] = useState(false)
   const [buscando, startBuscar] = useTransition()
   const [validando, startValidar] = useTransition()
 
@@ -41,6 +52,7 @@ export function ValidarTicketCard() {
     }
     setErrorApi(null)
     setTicket(null)
+    setRecien(false)
     startBuscar(async () => {
       try {
         setTicket(await consultarTicket(valor))
@@ -56,7 +68,9 @@ export function ValidarTicketCard() {
       try {
         const validado = await validarTicket(ticket.numeroTicket)
         setTicket(validado)
+        setRecien(true)
         toast.success(`Llegada de ${validado.paciente} registrada. Se avisó a ${validado.doctor}.`)
+        void mutate(esClaveDeTriaje)
       } catch (error) {
         setErrorApi(mensajeDeError(error))
       }
@@ -64,13 +78,18 @@ export function ValidarTicketCard() {
   }
 
   const aviso = ticket ? AVISOS[ticket.resultado] : null
+  const mensaje =
+    ticket && recien && ticket.validadoEn
+      ? `Llegada registrada a las ${ticket.validadoEn.slice(11, 16)}. Toma su triaje; después pasa a ${ticket.consultorio}.`
+      : ticket?.mensaje
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-semibold">Validar ticket de atención</CardTitle>
+        <CardTitle className="font-semibold">Validar ticket</CardTitle>
         <CardDescription>
-          Ingresa el número que presenta el paciente al llegar para confirmar su turno.
+          Escribe el número que presenta el paciente al llegar. Con la llegada registrada pasa a la lista de espera del
+          triaje.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -136,13 +155,18 @@ export function ValidarTicketCard() {
                   <TriangleAlertIcon />
                 )}
                 <AlertTitle>{aviso.titulo}</AlertTitle>
-                <AlertDescription>{ticket.mensaje}</AlertDescription>
+                <AlertDescription>{mensaje}</AlertDescription>
               </Alert>
 
               {ticket.resultado === "VALIDO" ? (
                 <Button size="xl" className="w-full" onClick={validar} disabled={validando}>
                   {validando ? <Spinner data-icon="inline-start" /> : <TicketCheckIcon data-icon="inline-start" />}
                   Registrar llegada
+                </Button>
+              ) : ticket.resultado === "YA_VALIDADO" ? (
+                <Button size="xl" className="w-full" onClick={() => onTomarTriaje(ticket.idCita)}>
+                  <HeartPulseIcon data-icon="inline-start" />
+                  Tomar triaje
                 </Button>
               ) : null}
             </>

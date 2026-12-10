@@ -1,41 +1,26 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import {
+  CalendarClockIcon,
+  CalendarPlusIcon,
   ClipboardListIcon,
   GalleryHorizontalEndIcon,
   LayoutDashboardIcon,
-  type LucideIcon,
-  TicketCheckIcon,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { AccesosAdmin } from "@/components/admin/accesos-admin"
 import { CarruselResumenCard } from "@/components/admin/carrusel-resumen-card"
 import { CrearHorariosCard } from "@/components/admin/crear-horarios-card"
-import { FechaHoy, ResumenKpis } from "@/components/admin/resumen-kpis"
+import { ResumenKpis } from "@/components/admin/resumen-kpis"
 import { SolicitudesAdminCard } from "@/components/admin/solicitudes-admin-card"
-import { ValidarTicketCard } from "@/components/admin/validar-ticket-card"
+import { FechaHoy } from "@/components/portal/fecha-hoy"
 import { HeroSeccion } from "@/components/portal/hero-seccion"
 import { Saludo } from "@/components/portal/saludo"
+import { TituloSeccion } from "@/components/portal/titulo-seccion"
 
 export const metadata: Metadata = {
   title: "Panel de administración",
-}
-
-function TituloSeccion({ id, Icono, titulo, texto }: { id: string; Icono: LucideIcon; titulo: string; texto: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-        <Icono className="size-5" aria-hidden="true" />
-      </span>
-      <div className="flex flex-col">
-        <h2 id={id} className="text-xl font-bold tracking-tight">
-          {titulo}
-        </h2>
-        <p className="text-sm text-muted-foreground">{texto}</p>
-      </div>
-    </div>
-  )
 }
 
 // Pantalla 04 · Panel de Administración del prototipo de Figma.
@@ -43,21 +28,21 @@ export default function PanelAdminPage() {
   return (
     <>
       <HeroSeccion
-        etiqueta="Panel de administración y recepción"
+        etiqueta="Panel de administración"
         titulo={<Saludo />}
         descripcion={
           <>
-            Hoy es <FechaHoy />. Valida los tickets en recepción, gestiona los horarios, aprueba las solicitudes del
-            personal médico y mantén informados a los pacientes.
+            Hoy es <FechaHoy />. Gestiona los horarios, responde las solicitudes del personal médico y mantén
+            informados a los pacientes.
           </>
         }
         Icono={LayoutDashboardIcon}
         pie={<ResumenKpis />}
       >
         <Button asChild size="xl" variant="lime" className="rounded-full">
-          <Link href="#recepcion">
-            <TicketCheckIcon data-icon="inline-start" />
-            Validar ticket
+          <Link href="#horarios">
+            <CalendarPlusIcon data-icon="inline-start" />
+            Crear horarios
           </Link>
         </Button>
         <Button
@@ -86,16 +71,13 @@ export default function PanelAdminPage() {
           <SolicitudesAdminCard tipo="CAMBIO_HORARIO" />
           <SolicitudesAdminCard tipo="DERIVACION" />
         </section>
-        <section aria-labelledby="titulo-recepcion" className="flex flex-col gap-5">
+        <section aria-labelledby="titulo-agenda" className="flex flex-col gap-5">
           <TituloSeccion
-            id="titulo-recepcion"
-            Icono={TicketCheckIcon}
-            titulo="Recepción y agenda"
-            texto="Llegada de pacientes y turnos disponibles."
+            id="titulo-agenda"
+            Icono={CalendarClockIcon}
+            titulo="Agenda y comunicación"
+            texto="Turnos disponibles y eventos del carrusel."
           />
-          <div id="recepcion" className="scroll-mt-32">
-            <ValidarTicketCard />
-          </div>
           <div id="horarios" className="scroll-mt-32">
             <CrearHorariosCard />
           </div>

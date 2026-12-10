@@ -1,11 +1,9 @@
 "use client"
 
-import { useState } from "react"
 import { CalendarDaysIcon, ClipboardListIcon, MegaphoneIcon, UserXIcon } from "lucide-react"
 
 import { DatoHero } from "@/components/portal/hero-seccion"
 import { useResumenAdmin } from "@/hooks/use-admin"
-import { formatFechaLarga, toFechaISO } from "@/lib/format"
 
 // Indicadores de la cabecera del panel de administración (pantalla 04 del prototipo).
 export function ResumenKpis() {
@@ -19,10 +17,4 @@ export function ResumenKpis() {
       <DatoHero Icono={UserXIcon} valor={data ? `${data.ausentismoMes} %` : "…"} texto="Ausentismo del mes" />
     </ul>
   )
-}
-
-/** "Martes 25 de noviembre", calculado en el navegador. */
-export function FechaHoy() {
-  const [hoy] = useState(() => toFechaISO(new Date()))
-  return <>{formatFechaLarga(hoy).toLowerCase()}</>
 }

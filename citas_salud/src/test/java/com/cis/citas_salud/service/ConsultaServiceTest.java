@@ -11,6 +11,7 @@ import com.cis.citas_salud.api.dto.ConsultaDto.ResultadoExamenResponse;
 import com.cis.citas_salud.api.dto.DoctorDto.CitaAsignadaResponse;
 import com.cis.citas_salud.api.seguridad.UsuarioSesion;
 import com.cis.citas_salud.entity.Atencion;
+import com.cis.citas_salud.entity.Triaje;
 import com.cis.citas_salud.entity.Cita;
 import com.cis.citas_salud.entity.DetalleMedicamento;
 import com.cis.citas_salud.entity.Doctor;
@@ -29,6 +30,7 @@ import com.cis.citas_salud.repository.HistoriaClinicaRepository;
 import com.cis.citas_salud.repository.HistorialClinicoRepository;
 import com.cis.citas_salud.repository.OrdenExamenRepository;
 import com.cis.citas_salud.repository.ReporteClinicoRepository;
+import com.cis.citas_salud.repository.TriajeRepository;
 import com.cis.citas_salud.repository.ResultadoExamenRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,6 +89,8 @@ class ConsultaServiceTest {
     @Mock
     private ReporteClinicoRepository reporteRepository;
     @Mock
+    private TriajeRepository triajeRepository;
+    @Mock
     private NotificacionService notificacionService;
     @Mock
     private CitaService citaService;
@@ -104,7 +108,7 @@ class ConsultaServiceTest {
     void preparar() {
         servicio = new ConsultaService(doctorRepository, citaRepository, historiaRepository, historialRepository,
                 atencionRepository, documentoRepository, resultadoRepository, ordenExamenRepository,
-                reporteRepository, notificacionService, citaService);
+                reporteRepository, triajeRepository, notificacionService, citaService);
         doctor = DatosPrueba.doctor(3, DatosPrueba.usuario(20, UsuarioSesion.DOCTOR, "87654321"));
         laboratorio = DatosPrueba.doctor(4, DatosPrueba.usuario(21, UsuarioSesion.DOCTOR, "87654343"));
         laboratorio.getEspecialidad().setNombre("Laboratorio");
@@ -268,6 +272,41 @@ class ConsultaServiceTest {
         assertFalse(consulta.puedeAtender());
         assertEquals(List.of(), consulta.historial());
         verifyNoInteractions(resultadoRepository, documentoRepository);
+    }
+
+    @Test
+    void laConsultaMuestraLosSignosVitalesDelUltimoTriaje() {
+        entra(doctor);
+        citaDe(doctor, HOY, Cita.CONFIRMADA);
+        conHistoria();
+        Triaje triaje = new Triaje();
+        triaje.setIdTriaje(4);
+        triaje.setFechaTriaje(HOY.atTime(8, 50));
+        triaje.setPeso(new java.math.BigDecimal("62.50"));
+        triaje.setTalla(new java.math.BigDecimal("158.00"));
+        triaje.setPresionArterial("120/80");
+        triaje.setFrecuenciaCardiaca(78);
+        triaje.setTemperatura(new java.math.BigDecimal("36.6"));
+        triaje.setSaturacionOxigeno(new java.math.BigDecimal("98"));
+        triaje.setValoresMantenidos("talla");
+        when(triajeRepository.findByHistoriaClinica_IdHistoriaOrderByFechaTriajeDescIdTriajeDesc(ID_HISTORIA))
+                .thenReturn(List.of(triaje));
+
+        ConsultaResponse consulta = servicio.consulta(sesion, ID_CITA);
+
+        assertEquals("62.5", consulta.triaje().peso().valor());
+        assertEquals("120/80", consulta.triaje().presionArterial().valor());
+        assertTrue(consulta.triaje().talla().mantenida());
+        assertEquals("25.0", consulta.triaje().imc());
+    }
+
+    @Test
+    void sinTriajeLaConsultaNoTraeSignosVitales() {
+        entra(doctor);
+        citaDe(doctor, HOY, Cita.CONFIRMADA);
+        conHistoria();
+
+        assertNull(servicio.consulta(sesion, ID_CITA).triaje());
     }
 
     @Test

@@ -95,6 +95,16 @@ export function tiempoRelativo(fechaHora: string, ahora = new Date()): string {
   return formatFecha(toFechaISO(fecha))
 }
 
+/** Minúsculas y sin tildes, para buscar: "quispe" encuentra a "Quispe" y "jose" a "José". */
+export function normalizar(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+}
+
+/** Una alergia registrada se destaca; "Ninguna conocida" no necesita alerta. */
+export function tieneAlergias(alergias: string | null): alergias is string {
+  return !!alergias && !/^(ningun|no\b|sin\b)/i.test(alergias.trim())
+}
+
 export function iniciales(nombres: string, apellidos: string): string {
   return `${nombres.trim()[0] ?? ""}${apellidos.trim()[0] ?? ""}`.toUpperCase()
 }

@@ -2,20 +2,20 @@ import Link from "next/link"
 import {
   CalendarPlusIcon,
   ChartColumnIcon,
+  ClipboardListIcon,
   GalleryHorizontalEndIcon,
   type LucideIcon,
   MegaphoneIcon,
-  TicketCheckIcon,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
 const ACCESOS: { href: string; titulo: string; texto: string; Icono: LucideIcon; tono: string }[] = [
   {
-    href: "#recepcion",
-    titulo: "Validar ticket",
-    texto: "Registra la llegada del paciente",
-    Icono: TicketCheckIcon,
+    href: "/admin/solicitudes",
+    titulo: "Solicitudes",
+    texto: "Cambios de fecha y derivaciones",
+    Icono: ClipboardListIcon,
     tono: "from-cyan-600 to-teal-500",
   },
   {

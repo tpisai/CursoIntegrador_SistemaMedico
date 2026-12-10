@@ -13,14 +13,12 @@ import com.cis.citas_salud.api.dto.AdminDto.ReporteResponse;
 import com.cis.citas_salud.api.dto.AdminDto.ResponderSolicitudRequest;
 import com.cis.citas_salud.api.dto.AdminDto.ResumenResponse;
 import com.cis.citas_salud.api.dto.AdminDto.SolicitudAdminResponse;
-import com.cis.citas_salud.api.dto.AdminDto.TicketResponse;
 import com.cis.citas_salud.api.dto.ReportePrescripcionDto;
 import com.cis.citas_salud.api.seguridad.UsuarioSesion;
 import com.cis.citas_salud.service.AdminService;
 import com.cis.citas_salud.service.AnuncioService;
 import com.cis.citas_salud.service.AuthService;
 import com.cis.citas_salud.service.CampaniaService;
-import com.cis.citas_salud.service.RecepcionService;
 import com.cis.citas_salud.service.ReporteClinicoService;
 import com.cis.citas_salud.service.ReporteIntegralCitasService;
 import com.cis.citas_salud.service.ReportePrescripcionService;
@@ -44,14 +42,13 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Panel de administración y recepción (RF-12, RF-13, RF-17, RF-18, RF-20). Solo rol ADMINISTRADOR. */
+/** Panel de administración (RF-13, RF-17, RF-18, RF-20). Solo rol ADMINISTRADOR. Los tickets los valida triaje. */
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
 
     private final AdminService adminService;
     private final CampaniaService campaniaService;
-    private final RecepcionService recepcionService;
     private final ReporteService reporteService;
     private final ReporteIntegralCitasService reporteIntegralCitasService;
     private final ReporteClinicoService reporteClinicoService;
@@ -60,7 +57,7 @@ public class AdminController {
     private final AuthService authService;
 
     public AdminController(AdminService adminService, CampaniaService campaniaService,
-                           RecepcionService recepcionService, ReporteService reporteService,
+                           ReporteService reporteService,
                            ReporteClinicoService reporteClinicoService,
                            ReporteIntegralCitasService reporteIntegralCitasService,
                            AnuncioService anuncioService,
@@ -68,7 +65,6 @@ public class AdminController {
                            AuthService authService) {
         this.adminService = adminService;
         this.campaniaService = campaniaService;
-        this.recepcionService = recepcionService;
         this.reporteService = reporteService;
         this.reporteClinicoService = reporteClinicoService;
         this.reporteIntegralCitasService = reporteIntegralCitasService;
@@ -191,16 +187,6 @@ public class AdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public CrearHorariosResponse crearHorarios(UsuarioSesion sesion, @Valid @RequestBody CrearHorariosRequest datos) {
         return adminService.crearHorarios(sesion, datos);
-    }
-
-    @GetMapping("/tickets/{numero}")
-    public TicketResponse consultarTicket(UsuarioSesion sesion, @PathVariable("numero") String numeroTicket) {
-        return recepcionService.consultar(sesion, numeroTicket);
-    }
-
-    @PostMapping("/tickets/{numero}/validacion")
-    public TicketResponse validarTicket(UsuarioSesion sesion, @PathVariable("numero") String numeroTicket) {
-        return recepcionService.validar(sesion, numeroTicket);
     }
 
     @GetMapping("/campanias")

@@ -5,7 +5,7 @@ import useSWR from "swr"
 import { rutasConsulta } from "@/lib/api/consulta"
 import type { CitaAsignada, ConsultaDoctor } from "@/lib/api/types"
 
-// La agenda se refresca sola para ver las reservas nuevas y las llegadas que registra recepción.
+// La agenda se refresca sola para ver las reservas nuevas y las llegadas que registra triaje.
 const AGENDA = { refreshInterval: 30_000, revalidateOnFocus: true }
 
 export function useAgenda(desde: string, hasta: string) {

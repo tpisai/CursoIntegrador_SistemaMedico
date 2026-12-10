@@ -8,6 +8,8 @@ public record UsuarioSesion(Integer idUsuario, String rol) {
     public static final String PACIENTE = "PACIENTE";
     public static final String DOCTOR = "DOCTOR";
     public static final String ADMINISTRADOR = "ADMINISTRADOR";
+    // Recibe al paciente: valida su ticket y registra sus signos vitales (sql/12_triaje.sql).
+    public static final String TRIAJE = "TRIAJE";
 
     public UsuarioSesion exigirRol(String rolEsperado) {
         if (!rolEsperado.equals(rol)) {

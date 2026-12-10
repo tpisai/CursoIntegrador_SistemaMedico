@@ -2,6 +2,7 @@ package com.cis.citas_salud.api.dto;
 
 import com.cis.citas_salud.api.dto.CitaDto.DocumentoResponse;
 import com.cis.citas_salud.api.dto.DoctorDto.CitaAsignadaResponse;
+import com.cis.citas_salud.api.dto.TriajeDto.SignosVitalesResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -87,7 +88,9 @@ public final class ConsultaDto {
             // Atención ya registrada para esta cita; null si aún no se atiende.
             Integer idAtencion,
             PacienteResponse paciente,
-            List<AtencionPreviaResponse> historial) {
+            List<AtencionPreviaResponse> historial,
+            // Signos vitales vigentes del último triaje; null si el paciente nunca pasó por triaje.
+            SignosVitalesResponse triaje) {
     }
 
     public record ResultadoExamenRequest(

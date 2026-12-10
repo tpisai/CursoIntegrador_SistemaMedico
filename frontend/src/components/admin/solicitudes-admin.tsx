@@ -3,8 +3,6 @@
 import { useMemo, useRef, useState } from "react"
 import {
   CalendarCheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   CircleXIcon,
@@ -15,7 +13,6 @@ import {
 } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -26,17 +23,14 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { type Respuesta, ResponderSolicitudDialog } from "@/components/admin/responder-solicitud-dialog"
 import { SolicitudAdminItem } from "@/components/admin/solicitud-admin-item"
 import { DatoHero, HeroSeccion } from "@/components/portal/hero-seccion"
+import { Paginacion } from "@/components/portal/paginacion"
 import { useSolicitudesAdmin } from "@/hooks/use-admin"
 import { mensajeDeError } from "@/lib/api/http"
 import { ESTADOS_FILTRO, type FiltroEstado, type FiltroTipo, TIPOS_FILTRO } from "@/lib/admin/solicitudes"
 import type { EstadoSolicitud, SolicitudAdmin } from "@/lib/api/types"
+import { normalizar } from "@/lib/format"
 
 const POR_PAGINA = 10
-
-/** Minúsculas y sin tildes, para que "quispe" encuentre a "Quispe" y "jose" a "José". */
-function normalizar(texto: string) {
-  return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-}
 
 function contar(solicitudes: SolicitudAdmin[] | undefined, estado: EstadoSolicitud) {
   return solicitudes ? solicitudes.filter((s) => s.estado === estado).length : "…"
@@ -212,28 +206,7 @@ export function SolicitudesAdmin({
             </ul>
           )}
 
-          {paginas > 1 ? (
-            <nav aria-label="Páginas del historial" className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-sm text-muted-foreground">
-                Página {actual} de {paginas}
-              </span>
-              <div className="flex gap-2">
-                <Button variant="outline" className="h-11" disabled={actual === 1} onClick={() => irAPagina(actual - 1)}>
-                  <ChevronLeftIcon data-icon="inline-start" />
-                  Anterior
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-11"
-                  disabled={actual === paginas}
-                  onClick={() => irAPagina(actual + 1)}
-                >
-                  Siguiente
-                  <ChevronRightIcon data-icon="inline-end" />
-                </Button>
-              </div>
-            </nav>
-          ) : null}
+          <Paginacion actual={actual} paginas={paginas} etiqueta="Páginas del historial" onCambiar={irAPagina} />
         </CardContent>
       </Card>
 

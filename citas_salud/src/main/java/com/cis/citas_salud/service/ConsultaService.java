@@ -11,6 +11,7 @@ import com.cis.citas_salud.api.dto.ConsultaDto.ReporteExamenesRequest;
 import com.cis.citas_salud.api.dto.ConsultaDto.ResultadoExamenRequest;
 import com.cis.citas_salud.api.dto.ConsultaDto.ResultadoExamenResponse;
 import com.cis.citas_salud.api.dto.DoctorDto.CitaAsignadaResponse;
+import com.cis.citas_salud.api.dto.TriajeDto.SignosVitalesResponse;
 import com.cis.citas_salud.api.seguridad.UsuarioSesion;
 import com.cis.citas_salud.entity.Atencion;
 import com.cis.citas_salud.entity.Cita;
@@ -32,6 +33,7 @@ import com.cis.citas_salud.repository.HistorialClinicoRepository;
 import com.cis.citas_salud.repository.OrdenExamenRepository;
 import com.cis.citas_salud.repository.ReporteClinicoRepository;
 import com.cis.citas_salud.repository.ResultadoExamenRepository;
+import com.cis.citas_salud.repository.TriajeRepository;
 import com.cis.citas_salud.service.CitaService.Archivo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,6 +69,7 @@ public class ConsultaService {
     private final ResultadoExamenRepository resultadoRepository;
     private final OrdenExamenRepository ordenExamenRepository;
     private final ReporteClinicoRepository reporteRepository;
+    private final TriajeRepository triajeRepository;
     private final NotificacionService notificacionService;
     private final CitaService citaService;
 
@@ -74,8 +77,8 @@ public class ConsultaService {
                            HistoriaClinicaRepository historiaRepository, HistorialClinicoRepository historialRepository,
                            AtencionRepository atencionRepository, DocumentoMedicoRepository documentoRepository,
                            ResultadoExamenRepository resultadoRepository, OrdenExamenRepository ordenExamenRepository,
-                           ReporteClinicoRepository reporteRepository, NotificacionService notificacionService,
-                           CitaService citaService) {
+                           ReporteClinicoRepository reporteRepository, TriajeRepository triajeRepository,
+                           NotificacionService notificacionService, CitaService citaService) {
         this.doctorRepository = doctorRepository;
         this.citaRepository = citaRepository;
         this.historiaRepository = historiaRepository;
@@ -85,6 +88,7 @@ public class ConsultaService {
         this.resultadoRepository = resultadoRepository;
         this.ordenExamenRepository = ordenExamenRepository;
         this.reporteRepository = reporteRepository;
+        this.triajeRepository = triajeRepository;
         this.notificacionService = notificacionService;
         this.citaService = citaService;
     }
@@ -120,8 +124,10 @@ public class ConsultaService {
                 .findFirst().orElse(null);
         boolean puedeAtender = cita.estaActiva() && !cita.getHorario().getFecha().isAfter(LocalDate.now());
         Especialidad especialidad = doctor.getEspecialidad();
+        SignosVitalesResponse triaje = historia == null ? null : SignosVitales.vigentes(
+                triajeRepository.findByHistoriaClinica_IdHistoriaOrderByFechaTriajeDescIdTriajeDesc(historia.getIdHistoria()));
         return new ConsultaResponse(DoctorService.respuesta(cita), especialidad.getNombre(), especialidad.getTipo(),
-                puedeAtender, idAtencion, respuesta(paciente, historia), historial);
+                puedeAtender, idAtencion, respuesta(paciente, historia), historial, triaje);
     }
 
     /** El doctor actualiza las alergias, los antecedentes y la medicación habitual del paciente. */

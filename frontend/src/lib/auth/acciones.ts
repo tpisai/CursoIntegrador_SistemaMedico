@@ -8,6 +8,7 @@ export const INICIO_POR_ROL: Partial<Record<Rol, string>> = {
   PACIENTE: "/paciente",
   DOCTOR: "/doctor",
   ADMINISTRADOR: "/admin",
+  TRIAJE: "/triaje",
 }
 
 export function guardarSesion(sesion: Sesion) {

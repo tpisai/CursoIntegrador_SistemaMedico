@@ -207,17 +207,18 @@ Cada formulario valida en el navegador y otra vez en la API, y guarda en Postgre
 Además están los formularios de la primera entrega: registro de cuenta (`usuario`, `paciente` o
 `doctor`), reservar cita (`cita`), solicitar cambio de fecha y derivar paciente (`solicitud`).
 
-Los datos iniciales dejan al menos 5 registros en cada una de esas tablas:
+Con los datos de prueba, **cada una de las 27 tablas pasa de 100 registros** (120 o más en una instalación
+limpia): `sql/03_datos_iniciales.sql` deja los casos de ejemplo, `sql/11_datos_masivos.sql` agrega el volumen
+para reportes, filtros y paginación, y `sql/13_datos_masivos_100.sql` completa las tablas que quedaban por
+debajo de 100. `instalar_bd.ps1` muestra el conteo de cada tabla al terminar.
 
-| Tabla                  | Registros | Tabla                  | Registros |
-| ---------------------- | --------- | ---------------------- | --------- |
-| `usuario`              | 28        | `atencion`             | 6         |
-| `paciente`             | 5         | `documento_medico`     | 8         |
-| `doctor`               | 22        | `solicitud`            | 6         |
-| `cita`                 | 13        | `campania`             | 5         |
-| `horario`              | 15 (+ los que genera el backend) | `inscripcion_campania` | 7 |
+Las cuentas de los datos masivos tienen nombres y DNI inventados; algunas están inactivas a propósito:
 
-`instalar_bd.ps1` muestra este conteo al terminar.
+| Cuentas masivas | DNI                     | PIN      |
+| --------------- | ----------------------- | -------- |
+| Pacientes       | `70000001` a `70000120` | `123456` |
+| Doctores        | `71000001` a `71000106` | `654321` |
+| Administración  | `72000001` a `72000120` | `445566` |
 
 ## Pruebas
 

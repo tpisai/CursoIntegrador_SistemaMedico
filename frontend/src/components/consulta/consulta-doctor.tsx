@@ -14,17 +14,13 @@ import { DetalleAtencion } from "@/components/consulta/detalle-atencion"
 import { FichaConsulta } from "@/components/consulta/ficha-consulta"
 import { HistoriaClinica } from "@/components/consulta/historia-clinica"
 import { ReporteExamenes } from "@/components/consulta/reporte-examenes"
+import { SignosVitalesCard } from "@/components/consulta/signos-vitales-card"
 import { useConsulta } from "@/hooks/use-consulta"
 import { mensajeDeError } from "@/lib/api/http"
 import type { ConsultaDoctor as Consulta } from "@/lib/api/types"
-import { formatDiaHora, formatFechaLarga } from "@/lib/format"
+import { formatDiaHora, formatFechaLarga, tieneAlergias } from "@/lib/format"
 
 const SEXOS: Record<string, string> = { FEMENINO: "Femenino", MASCULINO: "Masculino" }
-
-/** Una alergia registrada se destaca; "Ninguna conocida" no necesita alerta. */
-function tieneAlergias(alergias: string | null): alergias is string {
-  return !!alergias && !/^(ningun|no\b|sin\b)/i.test(alergias.trim())
-}
 
 function VolverAgenda() {
   return (
@@ -186,6 +182,7 @@ export function ConsultaDoctor({ idCita }: { idCita: number }) {
               <span className="font-medium">Motivo de la cita:</span> {consulta.cita.motivo}
             </p>
           ) : null}
+          <SignosVitalesCard triaje={consulta.triaje} fechaCita={consulta.cita.fecha} />
           <Atencion consulta={consulta} idCita={idCita} />
         </section>
         <HistoriaClinica

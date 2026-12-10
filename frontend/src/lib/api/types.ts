@@ -586,6 +586,8 @@ export interface ConsultaDoctor {
   idAtencion: number | null
   paciente: PacienteConsulta
   historial: AtencionPrevia[]
+  // Signos vitales del último triaje; null si el paciente nunca pasó por triaje.
+  triaje: SignosVitales | null
 }
 
 export interface ResultadoExamenRequest {

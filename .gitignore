@@ -28,3 +28,6 @@ surefire-reports/
 coverage/
 *.exec
 *.tsbuildinfo
+
+# Javadoc generado: se regenera con javadoc, no se versiona.
+docs/javadoc/
